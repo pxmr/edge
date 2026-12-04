@@ -8,7 +8,7 @@
 # No basic_auth here on purpose: it consumes the Authorization header, and the
 # agent needs it for its own Basic auth. The agent's password is the gate.
 
-oc.metal.petermichon.fr {
+oc.metal.petermichon.fr, oc.metal.prmcn.dynv6.net {
 	encode zstd gzip
 	import security_headers
 	import logging opencode

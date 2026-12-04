@@ -37,5 +37,6 @@ check hardvoxel.com /docs 200
 check stats.unrom.com /api/heartbeat 200
 # The agent's API must reject anonymous callers; 200 here would mean auth is off.
 check oc.metal.petermichon.fr /api/info 401
+check oc.metal.prmcn.dynv6.net /api/info 401
 
 [ "$fail" -eq 0 ]

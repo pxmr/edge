@@ -1,6 +1,6 @@
 # opencode
 
-The coding agent on `metal`, published as `oc.metal.petermichon.fr`.
+The coding agent on `metal`, published as `oc.metal.prmcn.dynv6.net`.
 
 Status: **live, host process under systemd** — deliberately not a container on
 `edge`. This is the one route in this repository whose upstream is not a
@@ -12,7 +12,7 @@ service name on the `edge` network, and the reason is in "Why not a container".
 phone / desktop app / TUI
         │  https, Basic auth (user "opencode")
         ▼
-Caddy  oc.metal.petermichon.fr          sites/opencode.caddyfile
+Caddy  oc.metal.prmcn.dynv6.net          sites/opencode.caddyfile
         │  reverse_proxy 172.20.0.1:4096
         ▼
 host   opencode.service (systemd)       172.20.0.1:4096
@@ -20,9 +20,10 @@ host   opencode.service (systemd)       172.20.0.1:4096
         └─ repos, tools, provider credentials, sessions
 ```
 
-DNS: `*.metal.petermichon.fr` is a wildcard A record to this host's public IP,
-so new names under `metal` need no DNS work. The certificate for `oc.metal` is
-issued via HTTP-01 on first request; Caddy renews it.
+DNS: both `*.metal.petermichon.fr` and `*.metal.prmcn.dynv6.net` are wildcard A
+records to this host's public IP, so new names under `metal` need no DNS work.
+Caddy issues one certificate per name via HTTP-01 and renews it. The old
+`.petermichon.fr` names stay valid until that domain expires.
 
 ## Why not a container
 
@@ -118,7 +119,7 @@ Rotation invalidates every paired client (app profiles, browser cookies).
 Manual entry, which is what the app stores:
 
 ```
-URL       https://oc.metal.petermichon.fr
+URL       https://oc.metal.prmcn.dynv6.net
 Username  opencode
 Password  the value in /etc/opencode/server.env
 ```
@@ -129,8 +130,8 @@ one-time link can be minted directly:
 
 ```sh
 PW=$(sudo sed -n 's/^OPENCODE_PASSWORD=//p' /etc/opencode/server.env)
-C=$(curl -s -X POST -u "opencode:$PW" https://oc.metal.petermichon.fr/api/pair | jq -r .code)
-echo "https://oc.metal.petermichon.fr/auth/connect/$C"
+C=$(curl -s -X POST -u "opencode:$PW" https://oc.metal.prmcn.dynv6.net/api/pair | jq -r .code)
+echo "https://oc.metal.prmcn.dynv6.net/auth/connect/$C"
 ```
 
 Codes are single-use and expire in five minutes.
@@ -147,8 +148,8 @@ then `OPENCODE_PASSWORD=… opencode --server http://127.0.0.1:4096`.
 ## Verifying
 
 ```sh
-curl -s -o /dev/null -w '%{http_code}\n' -u "opencode:$PW" https://oc.metal.petermichon.fr/api/info   # 200
-curl -s -o /dev/null -w '%{http_code}\n' https://oc.metal.petermichon.fr/api/info                       # 401
+curl -s -o /dev/null -w '%{http_code}\n' -u "opencode:$PW" https://oc.metal.prmcn.dynv6.net/api/info   # 200
+curl -s -o /dev/null -w '%{http_code}\n' https://oc.metal.prmcn.dynv6.net/api/info                       # 401
 curl -s -o /dev/null -w '%{http_code}\n' http://<public-ip>:4096/api/info                               # timeout
 systemd-analyze security opencode | tail -1                                                            # 4.3 OK
 sudo ss -ltn | grep 4096                                                                               # 172.20.0.1:4096 only

@@ -2,7 +2,7 @@
 #
 # A static game container on the edge network. No API, no auth: it is public by
 # design, but unlisted, so it must not turn up in search results.
-platformer.metal.petermichon.fr {
+platformer.metal.petermichon.fr, platformer.metal.prmcn.dynv6.net {
 	encode zstd gzip
 	import security_headers
 	import logging platformer
