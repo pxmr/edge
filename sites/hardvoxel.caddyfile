@@ -1,4 +1,4 @@
-# hardvoxel — see https://github.com/petermichon/hardvoxel
+# hardvoxel — see https://github.com/pxmr/hardvoxel
 hardvoxel.com {
 	encode zstd gzip
 	import security_headers

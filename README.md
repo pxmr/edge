@@ -223,7 +223,7 @@ hide routing mistakes.
 ## Adding a host
 
 ```sh
-git clone https://github.com/petermichon/edge.git /srv/edge
+git clone https://github.com/pxmr/edge.git /srv/edge
 cd /srv/edge
 docker network create --subnet 172.20.0.0/16 edge
 sudo install -D -m 600 -o "$USER" -g "$(id -gn)" .env.example /etc/edge/edge.env

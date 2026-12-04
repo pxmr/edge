@@ -1,4 +1,4 @@
-# platformer — see https://github.com/petermichon/platformer
+# platformer — see https://github.com/pxmr/platformer
 #
 # A static game container on the edge network. No API, no auth: it is public by
 # design, but unlisted, so it must not turn up in search results.

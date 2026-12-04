@@ -1,4 +1,4 @@
-# unrom — see https://github.com/petermichon/unrom
+# unrom — see https://github.com/pxmr/unrom
 unrom.com {
 	encode zstd gzip
 	import security_headers

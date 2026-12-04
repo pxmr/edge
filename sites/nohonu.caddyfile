@@ -1,4 +1,4 @@
-# nohonu — see https://github.com/petermichon/nohonu
+# nohonu — see https://github.com/pxmr/nohonu
 #
 # All nohonu hostnames resolve to the same app: the platform UI/API at the
 # apex, and user sites on subdomains and custom domains. Which tenant a name
