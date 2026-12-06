@@ -1,0 +1,49 @@
+[Unit]
+Description=Analytics log collector (archive, ingest, prune)
+Documentation=file:///srv/edge/stacks/analytics/README.md
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+OnFailure=edge-alert@%N.service
+
+[Service]
+Type=oneshot
+User=debian
+Group=debian
+WorkingDirectory=/srv/edge
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=30min
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+# Pull before running so the three stages do not each hit the registry. A failed
+# pull is not fatal: the cached image is still usable.
+ExecStartPre=-/usr/bin/docker pull ghcr.io/pxmr/analytics-collector:latest
+
+# archive: rotated Caddy logs -> /var/lib/analytics/raw, verbatim and immutable
+ExecStart=/usr/bin/docker run --rm --name analytics-collector \
+  --pull=never --read-only --network none --cap-drop ALL \
+  --security-opt no-new-privileges \
+  -v edge_access-logs:/logs:ro \
+  -v /var/lib/analytics:/data \
+  ghcr.io/pxmr/analytics-collector:latest \
+  archive --src /logs --dst /data/raw
+
+# ingest: archive + the live logs -> /var/lib/analytics/analytics.db
+ExecStart=/usr/bin/docker run --rm --name analytics-collector \
+  --pull=never --read-only --network none --cap-drop ALL \
+  --security-opt no-new-privileges \
+  -v edge_access-logs:/logs:ro \
+  -v /var/lib/analytics:/data \
+  ghcr.io/pxmr/analytics-collector:latest \
+  ingest --src /data/raw --live /logs \
+  --db /data/analytics.db --key /data/visitor.key
+
+# prune: raw past retention, never an archive that has not been ingested
+ExecStart=/usr/bin/docker run --rm --name analytics-collector \
+  --pull=never --read-only --network none --cap-drop ALL \
+  --security-opt no-new-privileges \
+  -v /var/lib/analytics:/data \
+  ghcr.io/pxmr/analytics-collector:latest \
+  prune --src /data/raw --db /data/analytics.db --keep-raw-days 90

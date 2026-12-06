@@ -30,13 +30,16 @@ the deployment layer:
 | namecada  | `/srv/namecada`       | `namecada`                     | none                                                                            | none                                         |
 | hardvoxel | `/srv/hardvoxel`      | `hardvoxel-web`                | none                                                                            | none                                         |
 | platformer| `/home/debian/git/platformer` | `platformer-web`       | none                                                                            | none                                         |
+| analytics | not deployed yet (image `ghcr.io/pxmr/analytics-collector`, repo `analytics`) | `analytics-collector` timer (one-shot, no service) | `/var/lib/analytics` (raw archive, `analytics.db`, `visitor.key`) | GHCR pull credentials if the package is private |
 | opencode  | host process (systemd, documented in `docs/opencode.md`) | `opencode serve` | `~/.local/share/opencode` (sessions, provider auth) | `/etc/opencode/server.env` |
 
 `hardvoxel` builds its site image from source, so it is deployed manually until
 it publishes an image and can join `bin/app-deploy.sh`.
 
 `/etc/systemd/system` also holds `umami-retention.timer` and an unversioned
-`umami-backup.timer`; neither is installed from this repository yet.
+`umami-backup.timer`; neither is installed from this repository yet. The
+analytics collector's units are versioned under `stacks/analytics/` and are
+likewise not installed until its image is published.
 
 Two live deltas are easy to miss. `/srv/unrom/deploy/compose.override.yaml` is
 untracked and carries the `edge` aliases plus the bundled-Caddy disable, so the

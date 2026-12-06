@@ -1,0 +1,13 @@
+[Unit]
+Description=Run the analytics collector every ten minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=10min
+AccuracySec=1min
+RandomizedDelaySec=1min
+Persistent=true
+Unit=analytics-collector.service
+
+[Install]
+WantedBy=timers.target
