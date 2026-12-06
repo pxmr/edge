@@ -38,7 +38,9 @@ ExecStart=/usr/bin/docker run --rm --name analytics-collector \
   -v /var/lib/analytics:/data \
   ghcr.io/pxmr/analytics-collector:latest \
   ingest --src /data/raw --live /logs \
-  --db /data/analytics.db --key /data/visitor.key
+  --db /data/analytics.db --key /data/visitor.key \
+  --geoip /data/geoip/dbip-city-lite.mmdb \
+  --asn /data/geoip/dbip-asn-lite.mmdb
 
 # prune: raw past retention, never an archive that has not been ingested
 ExecStart=/usr/bin/docker run --rm --name analytics-collector \

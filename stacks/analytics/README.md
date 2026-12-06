@@ -12,7 +12,7 @@ published first.
 | path                            | mode | why                                                        |
 | ------------------------------- | ---- | ---------------------------------------------------------- |
 | `edge_access-logs` volume       | `ro` | Caddy's per-site logs; the container reads `/logs`          |
-| `/var/lib/analytics`            | `rw` | raw archive, `analytics.db`, `visitor.key`                  |
+| `/var/lib/analytics`            | `rw` | raw archive, `analytics.db`, `visitor.key`, `geoip/`        |
 | `ghcr.io/pxmr/analytics-collector` | — | one static binary, ~11 MB                                |
 
 It has **no network** (`--network none`), a read-only root filesystem, all
@@ -55,6 +55,35 @@ journalctl -u analytics-collector -n 50
 
 Failures alert through `edge-alert@.service`, which needs
 `/etc/edge/monitor.env` (see the root README).
+
+## GeoIP
+
+Country and ASN come from MMDB files under `/var/lib/analytics/geoip/`:
+
+```
+/var/lib/analytics/geoip/dbip-city-lite.mmdb
+/var/lib/analytics/geoip/dbip-asn-lite.mmdb
+```
+
+DB-IP Lite is free and needs no account (CC BY 4.0). Download the current
+month's files and place them under those names:
+
+```sh
+cd /var/lib/analytics/geoip
+curl -sSL https://download.db-ip.com/free/dbip-city-lite-$(date +%Y-%m).mmdb.gz | sudo gunzip -c | sudo tee dbip-city-lite.mmdb >/dev/null
+curl -sSL https://download.db-ip.com/free/dbip-asn-lite-$(date +%Y-%m).mmdb.gz  | sudo gunzip -c | sudo tee dbip-asn-lite.mmdb  >/dev/null
+```
+
+The data refreshes monthly. After replacing the files, backfill:
+
+```sh
+sudo systemctl start analytics-collector.service   # normal run
+# or, to re-derive existing rows with the new database:
+sudo -u debian docker run --rm -v edge_access-logs:/logs:ro -v /var/lib/analytics:/data \
+  ghcr.io/pxmr/analytics-collector:latest ingest --src /data/raw --live /logs \
+  --db /data/analytics.db --key /data/visitor.key \
+  --geoip /data/geoip/dbip-city-lite.mmdb --asn /data/geoip/dbip-asn-lite.mmdb --fresh
+```
 
 ## First run and backfill
 
