@@ -150,32 +150,8 @@ roll back a failed compose change, alert); stateful stacks stay manual.
 
 ## Deferred, higher-friction work
 
-Do these only with a backup and a tested restore path:
-
-- [ ] Move the Umami compose file into `stacks/umami/compose.yaml`.
-- [ ] Copy/adapt the unrom compose file into `stacks/unrom/compose.yaml`,
-      including the untracked `compose.override.yaml` (edge aliases, bundled
-      Caddy disabled). Version that override in the unrom repository now, so a
-      clean redeploy cannot silently break routing.
-- [ ] Inventory nohonu and veodee compose files, environment keys and volumes.
-- [ ] Keep one `freshdock` instance per host instead of one per stack; four
-      raced and left a container created but never started.
-- [ ] Version `umami-backup` next to the retention job.
-- [ ] Add an external uptime check (Healthchecks.io, UptimeRobot, another host)
-      with TLS-expiry monitoring for the apex hosts; the on-host timer cannot
-      see a dead host.
-- [ ] Preserve existing volume names explicitly (`umami_db-data`,
-      `nohonu_nohonu_data`, `edge_*`) so a project rename does not orphan data.
-- [ ] Move app secrets to `/etc/edge/<stack>.env` with `.env.example` templates.
-- [ ] Pin production images by digest, not floating tags, and document the bump
-      process.
-- [ ] Decide where freshdock belongs; it currently runs once per stack.
-- [ ] Move retention from hand-installed systemd units to either a versioned
-      installer or a Compose sidecar.
-- [ ] Add `bootstrap.sh`, `backup.sh` and a restore procedure.
-- [ ] Test the whole stack on a throwaway host before touching production.
-- [ ] Migrate the live host without losing named volumes.
-- [ ] Remove the old `/srv/<app>` stacks after a successful cutover.
+Tracked in [`TODO.md`](../TODO.md). Do these only with a backup and a tested
+restore path.
 
 ## Cutover risks
 
@@ -186,4 +162,3 @@ Do these only with a backup and a tested restore path:
 - Caddy service names and aliases are part of the proxy contract.
 - Image tags such as `latest` are not reproducible; moving to digests changes
   the update workflow.
-- `freshdock` has a writable Docker socket and must not be duplicated.
