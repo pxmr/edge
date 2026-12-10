@@ -1,0 +1,13 @@
+# Private analytics view. Same basic-auth gate as logs.unrom.com; never public
+# and never indexed.
+analytics.metal.petermichon.fr {
+	encode zstd gzip
+	import security_headers
+	header X-Robots-Tag "noindex, nofollow"
+
+	basic_auth {
+		admin {file./etc/edge/stats-auth}
+	}
+
+	reverse_proxy analytics:8787
+}

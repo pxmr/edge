@@ -30,7 +30,7 @@ the deployment layer:
 | namecada  | `/srv/namecada`       | `namecada`                     | none                                                                            | none                                         |
 | hardvoxel | `/srv/hardvoxel`      | `hardvoxel-web`                | none                                                                            | none                                         |
 | platformer| `/home/debian/git/platformer` | `platformer-web`       | none                                                                            | none                                         |
-| analytics | not deployed yet (image `ghcr.io/pxmr/analytics-collector`, repo `analytics`) | `analytics-collector` timer (one-shot, no service) | `/var/lib/analytics` (raw archive, `analytics.db`, `visitor.key`) | GHCR pull credentials if the package is private |
+| analytics | `/srv/analytics` (UI/API built locally), collector image `ghcr.io/pxmr/analytics-collector` | `analytics-app` UI/API, `analytics-collector` timer | `/var/lib/analytics` (collector DB/raw/key, `view/analytics.db`) | GHCR pull credentials if the package is private |
 | opencode  | host process (systemd, documented in `docs/opencode.md`) | `opencode serve` | `~/.local/share/opencode` (sessions, provider auth) | `/etc/opencode/server.env` |
 
 `hardvoxel` builds its site image from source, so it is deployed manually until

@@ -48,6 +48,7 @@ its hand-installed copies.
 | `www.namecada.com`| 301 → `namecada.com`                                          |
 | `stats.unrom.com` | `umami:3000` (`noindex`)                                      |
 | `logs.unrom.com`  | static `stats-report` volume, basic auth (`noindex`)          |
+| `analytics.metal.petermichon.fr` | `analytics:8787`, basic auth (`noindex`)        |
 | `oc.metal.petermichon.fr`, `oc.metal.prmcn.dynv6.net` | `172.20.0.1:4096` — host process, agent Basic auth ([docs](docs/opencode.md)) |
 | `platformer.metal.petermichon.fr`, `platformer.metal.prmcn.dynv6.net` | `platformer-web:80` (static game, `noindex`) |
 

@@ -1,0 +1,13 @@
+[Unit]
+Description=Refresh analytics view every fifteen minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+AccuracySec=1min
+RandomizedDelaySec=1min
+Persistent=true
+Unit=analytics-refresh.service
+
+[Install]
+WantedBy=timers.target

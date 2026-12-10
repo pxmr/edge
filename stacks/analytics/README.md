@@ -4,8 +4,9 @@ Read-only server analytics: the collector turns Caddy's access logs into a
 SQLite projection that the analytics UI reads. Code and contract live in the
 `analytics` repository; this directory is only the deployment.
 
-Status: **target design, not installed on the host yet.** The image has to be
-published first.
+Status: **collector installed; UI/API added in this directory.** The UI/API
+image is still built on the host from `/srv/analytics`; publishing it to GHCR
+is the remaining cleanup.
 
 ## What it touches
 
@@ -55,6 +56,52 @@ journalctl -u analytics-collector -n 50
 
 Failures alert through `edge-alert@.service`, which needs
 `/etc/edge/monitor.env` (see the root README).
+
+## UI and API
+
+The screen is one container: Hono serves `/api/*` and the built Vite bundle.
+It reads the **Umami-derived `view` DB**, not the collector's `event` table.
+
+```
+/srv/analytics                    git checkout + Dockerfile
+/var/lib/analytics/view/          view DB written by the refresh job
+/var/lib/analytics/view/analytics.db
+/srv/edge/stacks/analytics/compose.yaml
+/srv/edge/sites/analytics.caddyfile
+```
+
+Build and start manually:
+
+```sh
+sudo install -d -o debian -g debian -m 755 /var/lib/analytics/view
+cd /srv/analytics
+docker build -t analytics-app:latest .
+
+cd /srv/edge/stacks/analytics
+docker compose up -d --wait
+```
+
+The first refresh creates the DB:
+
+```sh
+sudo install -m 644 /srv/edge/stacks/analytics/systemd/analytics-refresh.service \
+  /etc/systemd/system/analytics-refresh.service
+sudo install -m 644 /srv/edge/stacks/analytics/systemd/analytics-refresh.timer \
+  /etc/systemd/system/analytics-refresh.timer
+sudo systemctl daemon-reload
+sudo systemctl enable --now analytics-refresh.timer
+sudo systemctl start analytics-refresh.service
+```
+
+`analytics-refresh.service` exports `website_event` joined to `session` and
+`website` from `umami-db-1`, imports it into a temp DB, atomically replaces
+`analytics.db`, and restarts `analytics-app`. The API opens SQLite at startup,
+so the restart is required. It runs every 15 minutes.
+
+The route is `analytics.metal.petermichon.fr` behind the same basic auth as
+`logs.unrom.com`. `analytics.unrom.com` needs a DNS A record before it can be
+added. The API has no auth of its own, so never publish its port; Caddy and the
+`edge` network are the boundary.
 
 ## GeoIP
 

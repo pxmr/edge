@@ -1,0 +1,44 @@
+# Analytics UI + API. The collector is a separate one-shot systemd job; this
+# stack only reads the `view` DB refreshed from Umami.
+name: analytics
+
+services:
+  app:
+    # Built from /srv/analytics on the host for now; move to GHCR when the
+    # image workflow is added.
+    image: analytics-app:latest
+    container_name: analytics-app
+    environment:
+      DB: /data/analytics.db
+      HOST: 0.0.0.0
+      PORT: "8787"
+      STATIC_DIR: /app/web/dist
+    volumes:
+      - /var/lib/analytics/view:/data
+    networks:
+      edge:
+        aliases:
+          - analytics
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8787/api/meta').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  edge:
+    external: true
+    name: edge

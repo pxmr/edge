@@ -3,7 +3,7 @@
 # SMOKE_TARGET overrides the address to probe (default: loopback on the host).
 set -eu
 
-HOSTS="nohonu.com www.nohonu.com unrom.com www.unrom.com veodee.com www.veodee.com namecada.com www.namecada.com hardvoxel.com www.hardvoxel.com stats.unrom.com logs.unrom.com oc.metal.petermichon.fr platformer.metal.petermichon.fr oc.metal.prmcn.dynv6.net platformer.metal.prmcn.dynv6.net"
+HOSTS="nohonu.com www.nohonu.com unrom.com www.unrom.com veodee.com www.veodee.com namecada.com www.namecada.com hardvoxel.com www.hardvoxel.com stats.unrom.com logs.unrom.com analytics.metal.petermichon.fr oc.metal.petermichon.fr platformer.metal.petermichon.fr oc.metal.prmcn.dynv6.net platformer.metal.prmcn.dynv6.net"
 TARGET="${SMOKE_TARGET:-127.0.0.1}"
 
 # A host added in this deploy has no certificate yet, so its first requests fail
@@ -33,7 +33,11 @@ for host in $HOSTS; do
 	ok=0
 	case "$code" in
 		2*|3*) ok=1 ;;
-		401) [ "$host" = "logs.unrom.com" ] && ok=1 ;;
+		401)
+			case "$host" in
+				logs.unrom.com|analytics.metal.petermichon.fr) ok=1 ;;
+			esac
+			;;
 	esac
 	if [ "$ok" -eq 1 ]; then
 		printf '  %-32s %s\n' "$host" "$code"
