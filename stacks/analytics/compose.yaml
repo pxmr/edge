@@ -4,9 +4,7 @@ name: analytics
 
 services:
   app:
-    # Built from /srv/analytics on the host for now; move to GHCR when the
-    # image workflow is added.
-    image: analytics-app:latest
+    image: ghcr.io/pxmr/analytics:latest
     container_name: analytics-app
     environment:
       DB: /data/analytics.db

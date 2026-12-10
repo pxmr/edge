@@ -4,9 +4,9 @@ Read-only server analytics: the collector turns Caddy's access logs into a
 SQLite projection that the analytics UI reads. Code and contract live in the
 `analytics` repository; this directory is only the deployment.
 
-Status: **collector installed; UI/API added in this directory.** The UI/API
-image is still built on the host from `/srv/analytics`; publishing it to GHCR
-is the remaining cleanup.
+Status: **collector and UI/API installed.** The app image is published as
+`ghcr.io/pxmr/analytics:latest`; the collector remains
+`ghcr.io/pxmr/analytics-collector:latest`.
 
 ## What it touches
 
@@ -70,15 +70,24 @@ It reads the **Umami-derived `view` DB**, not the collector's `event` table.
 /srv/edge/sites/analytics.caddyfile
 ```
 
-Build and start manually:
+Create the view directory and start the stack:
 
 ```sh
 sudo install -d -o debian -g debian -m 755 /var/lib/analytics/view
-cd /srv/analytics
-docker build -t analytics-app:latest .
 
 cd /srv/edge/stacks/analytics
+docker compose pull
 docker compose up -d --wait
+```
+
+The app image comes from
+`ghcr.io/pxmr/analytics:latest` (built by `.github/workflows/container.yml` in
+the analytics repository). To build a local fallback from `/srv/analytics`:
+
+```sh
+cd /srv/analytics
+docker build -t analytics-app:latest .
+# then change the compose image temporarily or tag it as the GHCR name
 ```
 
 The first refresh creates the DB:
