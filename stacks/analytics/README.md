@@ -4,9 +4,9 @@ Read-only server analytics: the collector turns Caddy's access logs into a
 SQLite projection that the analytics UI reads. Code and contract live in the
 `analytics` repository; this directory is only the deployment.
 
-Status: **collector and UI/API installed.** The app image is published as
-`ghcr.io/pxmr/analytics:latest`; the collector remains
-`ghcr.io/pxmr/analytics-collector:latest`.
+Status: **collector and UI/API installed.** The app image is built on the host
+from `/srv/analytics`; its GHCR package exists but is private, so the host does
+not pull it. The collector remains `ghcr.io/pxmr/analytics-collector:latest`.
 
 ## What it touches
 
@@ -70,25 +70,22 @@ It reads the **Umami-derived `view` DB**, not the collector's `event` table.
 /srv/edge/sites/analytics.caddyfile
 ```
 
-Create the view directory and start the stack:
+Create the view directory, build the local image and start the stack:
 
 ```sh
 sudo install -d -o debian -g debian -m 755 /var/lib/analytics/view
 
+cd /srv/analytics
+docker build -t analytics-app:latest .
+
 cd /srv/edge/stacks/analytics
-docker compose pull
 docker compose up -d --wait
 ```
 
-The app image comes from
-`ghcr.io/pxmr/analytics:latest` (built by `.github/workflows/container.yml` in
-the analytics repository). To build a local fallback from `/srv/analytics`:
-
-```sh
-cd /srv/analytics
-docker build -t analytics-app:latest .
-# then change the compose image temporarily or tag it as the GHCR name
-```
+The GHCR workflow publishes `ghcr.io/pxmr/analytics`, but that package is
+private. Either make it public (the collector package already is) or add a
+GHCR login for `debian`; then switch the compose image to the GHCR name. Until
+then the host builds locally, which is deterministic enough for this stack.
 
 The first refresh creates the DB:
 

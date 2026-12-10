@@ -4,7 +4,9 @@ name: analytics
 
 services:
   app:
-    image: ghcr.io/pxmr/analytics:latest
+    # The GHCR package is private; the host builds this image from
+    # /srv/analytics. Make the package public or add a GHCR login to pull it.
+    image: analytics-app:latest
     container_name: analytics-app
     environment:
       DB: /data/analytics.db
