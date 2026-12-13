@@ -63,6 +63,7 @@ services:
         max-file: "3"
     networks:
       - edge
+      - docker_web
     restart: unless-stopped
     # Docker's 10s default would SIGKILL Caddy exactly as the global
     # grace_period (Caddyfile) finishes draining in-flight requests.
@@ -113,6 +114,11 @@ networks:
   edge:
     external: true
     name: edge
+  # Private stacks (immich, seafile, netdata, uptime-kuma) stay on their own
+  # network; only the proxy is dual-homed, so public apps cannot reach them.
+  docker_web:
+    external: true
+    name: docker_web
 
 volumes:
   caddy-data:
