@@ -1,0 +1,13 @@
+# netdata — host metrics, basic-auth only, never indexed.
+ns.prmcn.dynv6.net {
+	basic_auth {
+		admin {$AUTH_HASH}
+	}
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy netdata:19999
+}
+
+# legacy domain -> canonical
+ns.petermichon.fr {
+	redir https://ns.prmcn.dynv6.net{uri} permanent
+}

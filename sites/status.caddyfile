@@ -1,0 +1,12 @@
+# uptime-kuma — availability dashboard, basic-auth only.
+status.prmcn.dynv6.net {
+	basic_auth {
+		admin {$AUTH_HASH}
+	}
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy uptime-kuma:3001
+}
+
+status.petermichon.fr {
+	redir https://status.prmcn.dynv6.net{uri} permanent
+}

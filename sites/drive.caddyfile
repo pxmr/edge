@@ -1,0 +1,17 @@
+# seafile + seadoc — private file sync, never indexed.
+drive.prmcn.dynv6.net {
+	header X-Robots-Tag "noindex"
+	handle_path /socket.io/* {
+		rewrite * /socket.io{uri}
+		reverse_proxy seadoc:80
+	}
+	handle_path /sdoc-server/* {
+		rewrite * {uri}
+		reverse_proxy seadoc:80
+	}
+	reverse_proxy seafile:80
+}
+
+drive.petermichon.fr {
+	redir https://drive.prmcn.dynv6.net{uri} permanent
+}

@@ -1,0 +1,9 @@
+# immich — private photo library, never indexed.
+photos.prmcn.dynv6.net {
+	header X-Robots-Tag "noindex"
+	reverse_proxy immich-server:2283
+}
+
+photos.petermichon.fr {
+	redir https://photos.prmcn.dynv6.net{uri} permanent
+}
