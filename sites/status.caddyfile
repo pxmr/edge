@@ -1,7 +1,7 @@
 # uptime-kuma — availability dashboard, basic-auth only.
 status.prmcn.dynv6.net {
 	basic_auth {
-		admin {$AUTH_HASH}
+		admin {file./etc/edge/stats-auth}
 	}
 	header X-Robots-Tag "noindex, nofollow"
 	reverse_proxy uptime-kuma:3001
