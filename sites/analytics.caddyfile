@@ -1,6 +1,6 @@
 # Private analytics view. Same basic-auth gate as logs.unrom.com; never public
 # and never indexed.
-analytics.metal.petermichon.fr {
+analytics.prmcn.dynv6.net {
 	encode zstd gzip
 	import security_headers
 	header X-Robots-Tag "noindex, nofollow"
@@ -10,4 +10,9 @@ analytics.metal.petermichon.fr {
 	}
 
 	reverse_proxy analytics:8787
+}
+
+# legacy hostname -> canonical
+analytics.metal.petermichon.fr {
+	redir https://analytics.prmcn.dynv6.net{uri} permanent
 }
