@@ -50,7 +50,8 @@ sudo fail2ban-client set opencode unbanip 192.0.2.123
 
 ### Firewall and updates
 
-- ufw: default deny incoming; 22/80/443 open; 4096 only from `172.20.0.0/16`.
+- ufw: default deny incoming; 22/80/443 open; 4096 only from the proxy's
+  static edge address `172.20.0.250`.
 - `unattended-upgrades` is enabled. Security updates were installed on
   2026-11-23; kernel 6.12.118 is installed.
 - **Reboot pending.** A reboot drops every site and kills the opencode agent:
@@ -72,22 +73,25 @@ sudo fail2ban-client set opencode unbanip 192.0.2.123
   name, so the proxy cannot be made to mint certificates for arbitrary hosts.
 - Access logs drop query strings, and Caddy redacts `Authorization`, `Cookie`
   and `Set-Cookie` by default.
+- Public apps each live on their own compose default network; the proxy is the
+  only container attached to all of them (`unrom_default`, `nohonu_default`,
+  `namecada_default`, `veodee_default`, `umami_default`, `hardvoxel_default`,
+  `analytics_default`), so a compromised app cannot reach its neighbours.
+  Private stacks stay on `docker_web`, joined only by the proxy.
 
 ## Accepted by design
 
-**opencode has full host access.** It runs as `debian`, which is in the
-`docker` group and has `NOPASSWD: ALL` sudo. That is deliberate: the agent is
-meant to edit and deploy the host, so its blast radius is host root, the OVH DNS
-credentials and every app volume. Treat the public vhost as a root console, not
-as a normal web app. What protects it is access control: TLS, a 48-character
-Basic-auth password, and the fail2ban jail above. If the *exposure* ever needs
-to shrink without reducing the agent's privileges, put the vhost behind
-Tailscale/WireGuard or require the app's `X-OC-Key` header — both are
-access-control changes, not privilege changes.
+**opencode is a privileged agent, but no longer root-equivalent.** It runs as
+the dedicated `opencode` user (no sudo, not in the `docker` group), with its
+home `/home/opencode` at mode `700`. It cannot read `/home/debian`, `/etc/edge`,
+`/srv/edge`, or the Docker socket. Its blast radius is its own home: repos,
+toolchains, provider credentials, `gh_token`, and client SSH keys. Treat the
+public vhost as a privileged console: TLS, a 48-character Basic-auth password,
+and the fail2ban jail protect it. If the exposure needs to shrink, put the vhost
+behind Tailscale/WireGuard or require the app's `X-OC-Key` header.
 
-Reading `edge.env`, `/srv/umami/.env` and the Docker socket is part of this
-same accepted access. Root-owning those files would not change the agent's
-effective power while it remains in the `docker` group.
+Public app containers run on separate networks and cannot reach opencode: ufw
+allows `172.20.0.250` (the proxy) to port 4096 only.
 
 ## App updates
 

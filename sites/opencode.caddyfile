@@ -2,8 +2,9 @@
 #
 # Deliberate exception to "reverse_proxy the service name": the agent is a
 # host process under systemd, not a container on `edge`, so the upstream is the
-# edge bridge gateway. ufw allows 172.20.0.0/16 -> 4096 and nothing else, so
-# this vhost is the only path in. See docs/opencode.md.
+# edge bridge gateway. ufw allows only the proxy's static edge address
+# (172.20.0.250) -> 4096, so this vhost is the only path in. See
+# docs/opencode.md.
 #
 # No basic_auth here on purpose: it consumes the Authorization header, and the
 # agent needs it for its own Basic auth. The agent's password is the gate.

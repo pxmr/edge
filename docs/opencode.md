@@ -1,6 +1,6 @@
 # opencode
 
-The coding agent on `metal`, published as `oc.metal.prmcn.dynv6.net`.
+The coding agent on `metal`, published as `oc.prmcn.dynv6.net`.
 
 Status: **live, host process under systemd** — deliberately not a container on
 `edge`. This is the one route in this repository whose upstream is not a
@@ -12,7 +12,7 @@ service name on the `edge` network, and the reason is in "Why not a container".
 phone / desktop app / TUI
         │  https, Basic auth (user "opencode")
         ▼
-Caddy  oc.metal.prmcn.dynv6.net          sites/opencode.caddyfile
+Caddy  oc.prmcn.dynv6.net                sites/opencode.caddyfile
         │  reverse_proxy 172.20.0.1:4096
         ▼
 host   opencode.service (systemd)       172.20.0.1:4096
@@ -45,11 +45,11 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=debian
-Group=debian
-WorkingDirectory=/home/debian
+User=opencode
+Group=opencode
+WorkingDirectory=/home/opencode
 EnvironmentFile=/etc/opencode/server.env
-ExecStart=/home/debian/.opencode/bin/opencode serve --hostname 172.20.0.1 --port 4096 --print-logs
+ExecStart=/home/opencode/.opencode/bin/opencode serve --hostname 172.20.0.1 --port 4096 --print-logs
 Restart=always
 RestartSec=3
 MemoryMax=24G
@@ -74,15 +74,16 @@ SystemCallArchitectures=native
 WantedBy=multi-user.target
 ```
 
-The sandbox matters: the agent runs arbitrary commands by design.
-`NoNewPrivileges` is what stops it from using the account's `NOPASSWD` sudo,
-and `ProtectSystem=full` keeps `/etc`, `/usr` and `/boot` read-only so a bad
-command cannot brick boot or SSH. `/home` stays writable — that is the work.
+The agent runs as the dedicated unprivileged `opencode` user (no sudo, not in
+the `docker` group), with its own home at `/home/opencode`; `/home/debian`,
+`/etc/edge`, `/srv/edge` and the Docker socket are not readable. The unit
+sandbox keeps `/etc`, `/usr` and `/boot` read-only so a bad command cannot
+brick boot or SSH.
 
-Firewall, scoped to the edge bridge subnet only:
+Firewall, scoped to the proxy's static edge address only:
 
 ```sh
-ufw allow from 172.20.0.0/16 to any port 4096 proto tcp comment 'opencode via edge proxy'
+ufw allow from 172.20.0.250 to any port 4096 proto tcp comment 'opencode via edge proxy'
 ```
 
 Two opencode processes on one SQLite database corrupt it, so the CLI's implicit
