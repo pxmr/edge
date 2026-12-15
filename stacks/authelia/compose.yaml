@@ -22,7 +22,8 @@ services:
       TZ: Europe/Paris
     volumes:
       - ./configuration.yml:/config/configuration.yml:ro
-      - /srv/authelia/users_database.yml:/config/users_database.yml:ro
+      # Read-write so the portal can change the user's password.
+      - /srv/authelia/users_database.yml:/config/users_database.yml
       - /srv/authelia/data:/data
     networks:
       - default
