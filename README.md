@@ -28,9 +28,10 @@ not just Caddy. That is not true yet: the application stacks are still deployed
 from `/srv/<app>` separately.
 
 The target layout, current inventory, migration checklist and known risks are
-in [`docs/deployment.md`](docs/deployment.md). The Umami retention job is now
-versioned under [`stacks/umami/`](stacks/umami/), but the live host still uses
-its hand-installed copies.
+in [`docs/deployment.md`](docs/deployment.md). Umami's compose file, retention
+job and pinned image digests are versioned under
+[`stacks/umami/`](stacks/umami/); the live host still runs from `/srv/umami`
+and hand-installed copies of the systemd units.
 
 ## Current routes
 
@@ -63,7 +64,7 @@ Dockerfile             caddy:2 pinned by digest, built with the OVH DNS plugin
 compose.yaml           the Caddy service (project name: edge)
 sites/<app>.caddyfile  one site block per app
 snippets/*.caddyfile   shared snippets, imported into every site
-stacks/umami/          versioned Umami retention job (not deployed from here yet)
+stacks/umami/          versioned Umami compose + retention job (applied manually)
 docs/deployment.md     target host deployment model and migration checklist
 docs/opencode.md       the opencode host process and its route
 docs/security.md       host baseline, fail2ban jail and known risks

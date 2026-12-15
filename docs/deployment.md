@@ -23,7 +23,7 @@ the deployment layer:
 | Stack     | Current location      | Services                       | Persistent data                                                                 | Secrets                                      |
 | --------- | --------------------- | ------------------------------ | ------------------------------------------------------------------------------- | -------------------------------------------- |
 | Caddy     | `/srv/edge`           | `caddy`, `goaccess`            | `edge_caddy-data`, `edge_caddy-config`, `edge_access-logs`, `edge_stats-report` | `/etc/edge/edge.env`, `/etc/edge/stats-auth` |
-| Umami     | `/srv/umami` (no git) | `umami`, `db`                  | `umami_db-data`                                                                 | `/srv/umami/.env`                            |
+| Umami     | `/srv/umami` (compose versioned in `stacks/umami/`) | `umami`, `db`                  | `umami_db-data`                                                                 | `/srv/umami/.env`                            |
 | unrom     | `/srv/unrom`          | `unrom-api`, `unrom-web`       | none                                                                            | none                                         |
 | nohonu    | `/srv/nohonu`         | `nohonu-backend`, `nohonu-web` | `nohonu_nohonu_data`                                                            | not yet inventoried                          |
 | veodee    | `/srv/veodee`         | `veodee`                       | none                                                                            | not yet inventoried                          |
@@ -69,8 +69,11 @@ fallbacks, not required by the proxy. `opencode` is the exception: it runs on
 the host and the proxy reaches it on the bridge gateway, scoped by ufw — see
 [`opencode.md`](opencode.md).
 
-Umami retention is versioned here under `stacks/umami/`, but the running host
-still uses copies in `/srv/umami` and `/etc/systemd/system`.
+Umami's compose file (with pinned image digests) and retention job are versioned
+here under `stacks/umami/`, but the running host still uses copies in
+`/srv/umami` and `/etc/systemd/system`. Renovate can see and bump the digests
+here; applying a bump is a manual compose recreate because upgrades may migrate
+the database.
 
 ## Target layout
 
