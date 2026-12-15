@@ -26,15 +26,19 @@ sudo sshd -t && sudo systemctl reload ssh
 - `sshd`: Debian default, 3 failures / 5 min, 30 min ban.
 - `opencode`: parses Caddy's JSON access log for `status:401`, 10 failures /
   10 min, 1 h ban. Docker DNATs 443 to the Caddy container, so an input-chain
-  ban would never see the traffic; this action hooks `nftables` `forward` at
-  priority -10 in its own `f2b-opencode` table.
+  ban would never see the traffic; the `opencode-nftables` action hooks
+  `nftables` `forward` at priority -10 in its own `f2b-opencode` table and
+  drops both TCP and UDP (`meta l4proto { tcp, udp }`), so HTTP/3/QUIC cannot
+  bypass a ban.
 
 ```sh
 sudo install -m 644 host/fail2ban/filter.d/caddy-opencode.conf /etc/fail2ban/filter.d/
+sudo install -m 644 host/fail2ban/action.d/opencode-nftables.conf /etc/fail2ban/action.d/
 sudo install -m 644 host/fail2ban/jail.d/opencode.conf /etc/fail2ban/jail.d/
 sudo fail2ban-regex /var/lib/docker/volumes/edge_access-logs/_data/opencode.log \
   /etc/fail2ban/filter.d/caddy-opencode.conf
-sudo fail2ban-client reload
+# Restart (not just reload) after action.d changes so the action file is reread.
+sudo systemctl restart fail2ban
 sudo fail2ban-client status opencode
 ```
 
