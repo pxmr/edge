@@ -1,0 +1,11 @@
+# Shared Authelia forward-auth gate for private admin UIs.
+#
+# Authelia is reachable as `authelia:9091` on the proxy's private
+# authelia_default network. Unauthenticated requests are redirected to the
+# portal at https://auth.prmcn.dynv6.net; after MFA Authelia redirects back.
+(auth_gate) {
+	forward_auth authelia:9091 {
+		uri /api/authz/forward-auth
+		copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+	}
+}

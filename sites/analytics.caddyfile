@@ -1,13 +1,9 @@
-# Private analytics view. Same basic-auth gate as logs.unrom.com; never public
-# and never indexed.
+# Private analytics view. Gated by Authelia (SSO + MFA); never indexed.
 analytics.prmcn.dynv6.net {
 	encode zstd gzip
 	import security_headers
+	import auth_gate
 	header X-Robots-Tag "noindex, nofollow"
-
-	basic_auth {
-		admin {file./etc/edge/stats-auth}
-	}
 
 	reverse_proxy analytics:8787
 }

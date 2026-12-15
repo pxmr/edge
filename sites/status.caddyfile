@@ -1,8 +1,6 @@
-# uptime-kuma — availability dashboard, basic-auth only.
+# uptime-kuma — availability dashboard, Authelia-gated.
 status.prmcn.dynv6.net {
-	basic_auth {
-		admin {file./etc/edge/stats-auth}
-	}
+	import auth_gate
 	header X-Robots-Tag "noindex, nofollow"
 	reverse_proxy uptime-kuma:3001
 }

@@ -1,6 +1,7 @@
 # seafile + seadoc — private file sync, never indexed.
 drive.prmcn.dynv6.net {
 	header X-Robots-Tag "noindex"
+	import auth_gate
 	handle_path /socket.io/* {
 		rewrite * /socket.io{uri}
 		reverse_proxy seadoc:80

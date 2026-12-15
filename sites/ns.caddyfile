@@ -1,8 +1,6 @@
-# netdata — host metrics, basic-auth only, never indexed.
+# netdata — host metrics, Authelia-gated, never indexed.
 ns.prmcn.dynv6.net {
-	basic_auth {
-		admin {file./etc/edge/stats-auth}
-	}
+	import auth_gate
 	header X-Robots-Tag "noindex, nofollow"
 	reverse_proxy netdata:19999
 }

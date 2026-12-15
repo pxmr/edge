@@ -1,6 +1,7 @@
 # immich — private photo library, never indexed.
 photos.prmcn.dynv6.net {
 	header X-Robots-Tag "noindex"
+	import auth_gate
 	reverse_proxy immich-server:2283
 }
 

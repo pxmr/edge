@@ -1,0 +1,58 @@
+# Authelia configuration — no secrets in this file.
+# Secret values come from /etc/edge/authelia.env:
+#   AUTHELIA_SESSION_SECRET
+#   AUTHELIA_STORAGE_ENCRYPTION_KEY
+#   AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET
+---
+theme: 'auto'
+
+server:
+  address: 'tcp://:9091'
+  endpoints:
+    authz:
+      forward-auth:
+        implementation: 'ForwardAuth'
+
+log:
+  level: 'info'
+
+totp:
+  issuer: 'metal'
+
+authentication_backend:
+  file:
+    path: '/config/users_database.yml'
+
+access_control:
+  default_policy: 'deny'
+  rules:
+    - domain: 'auth.prmcn.dynv6.net'
+      policy: 'bypass'
+    - domain: '*.prmcn.dynv6.net'
+      policy: 'two_factor'
+
+session:
+  cookies:
+    - domain: 'prmcn.dynv6.net'
+      authelia_url: 'https://auth.prmcn.dynv6.net'
+      name: 'authelia_session'
+      same_site: 'lax'
+      inactivity: '30m'
+      expiration: '8h'
+      remember_me: '1d'
+  redis:
+    host: 'redis'
+    port: 6379
+
+regulation:
+  max_retries: 3
+  find_time: '2m'
+  ban_time: '10m'
+
+storage:
+  local:
+    path: '/data/db.sqlite3'
+
+notifier:
+  filesystem:
+    filename: '/data/notification.txt'

@@ -1,0 +1,7 @@
+# Authelia portal — SSO + MFA gate for the private admin UIs.
+auth.prmcn.dynv6.net {
+	encode zstd gzip
+	import security_headers
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy authelia:9091
+}

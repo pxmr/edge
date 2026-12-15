@@ -1,0 +1,55 @@
+# authelia — self-hosted SSO + MFA gate for the admin UIs behind Caddy.
+#
+# Live host pieces outside the repo:
+#   secrets:   /etc/edge/authelia.env (session/encryption/reset secrets)
+#   users:     /srv/authelia/users_database.yml (Argon2 hashes, mode 600)
+#   config:    copy of configuration.yml in /srv/authelia (source of truth here)
+#
+# Only the proxy shares the default network with authelia. Redis lives on the
+# internal-only network so no other container can reach it.
+name: authelia
+
+services:
+  authelia:
+    image: authelia/authelia@sha256:bd97cff4fcbf715b5ff1f9ae286afbe6033afce385302520b0368122d43a6f54
+    restart: unless-stopped
+    # The image's entrypoint only chowns/su-execs when started as root; with a
+    # numeric uid it execs authelia directly. Host config/data are owned 1000.
+    user: "1000:1000"
+    env_file:
+      - /etc/edge/authelia.env
+    environment:
+      TZ: Europe/Paris
+    volumes:
+      - ./configuration.yml:/config/configuration.yml:ro
+      - /srv/authelia/users_database.yml:/config/users_database.yml:ro
+      - /srv/authelia/data:/data
+    networks:
+      - default
+      - internal
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "/app/healthcheck.sh"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  redis:
+    image: redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    restart: unless-stopped
+    user: "redis"
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks:
+      - internal
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  internal:
+    internal: true
