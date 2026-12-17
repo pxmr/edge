@@ -10,7 +10,7 @@ manual. Public apps each have their own compose network; only the proxy joins
 them all. OpenCode runs as the dedicated unprivileged `opencode` user; admin
 UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 
-## Done (as of 2026-12-15)
+## Done (as of 2026-12-17)
 
 - [x] Umami compose + pinned Umami/Postgres digests in `stacks/umami/`.
 - [x] Authelia SSO/MFA stack + Caddy `forward_auth` gate for analytics, netdata,
@@ -19,6 +19,13 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 - [x] Product-named private hostnames (`immich`, `seafile`, `netdata`, `kuma`,
       `opencode`) with 308 redirects from the old `photos`, `drive`, `ns`,
       `status`, `oc` names.
+- [x] Private-stack migration from the old VPS complete (Immich, Seafile,
+      netdata, uptime-kuma); `photos.petermichon.fr` kept as direct Immich
+      alias for existing app profiles.
+- [x] Fail2ban login rate limits for Immich and Seafile (10 failures / 10 min,
+      1 h ban), sharing the forward-chain nftables action pattern.
+- [x] Edge updated and rebooted 2026-12-17 (kernel 6.12.122, Docker 29.10.2,
+      containerd 2.4.3).
 - [x] Per-app network isolation; Caddy static edge IP `172.20.0.250`; opencode
       port 4096 only reachable from the proxy.
 - [x] OpenCode dedicated user `/home/opencode` (no sudo/docker), password
@@ -65,9 +72,6 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 - [ ] Add `bootstrap.sh`, `backup.sh` and a tested restore procedure.
 - [ ] Version `umami-backup` next to the retention job; move retention units to
       a versioned installer or Compose sidecar.
-- [ ] Private-stack migration from the old server (Immich, Seafile, netdata,
-      uptime-kuma); `netdata.*`, `uptime-kuma.*`, `seafile.*` are live on edge;
-      `immich.*` remains 502 until migrated.
 
 ## Monitoring and auth
 
@@ -84,8 +88,6 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 
 ## Security and host
 
-- [ ] Schedule the pending reboot and update the 6 upgradable Docker/containerd
-      packages: rebooting drops every site and kills the opencode agent.
 - [ ] Re-check host hardening after a rebuild (SSH, fail2ban, ufw, Authelia; see
       `docs/security.md`).
 - [ ] Nohonu remaining: cap ZIP decompression (size/file count) and stream

@@ -24,12 +24,19 @@ sudo sshd -t && sudo systemctl reload ssh
 ### fail2ban
 
 - `sshd`: Debian default, 3 failures / 5 min, 30 min ban.
-- `opencode`: parses Caddy's JSON access log for `status:401`, 10 failures /
-  10 min, 1 h ban. Docker DNATs 443 to the Caddy container, so an input-chain
-  ban would never see the traffic; the `opencode-nftables` action hooks
-  `nftables` `forward` at priority -10 in its own `f2b-opencode` table and
-  drops both TCP and UDP (`meta l4proto { tcp, udp }`), so HTTP/3/QUIC cannot
-  bypass a ban.
+- `opencode`: parses Caddy's JSON access log for failed Basic auth (401 with
+  `Authorization` present), 10 failures / 10 min, 1 h ban.
+- `immich`: parses `immich.log` for failed `POST /api/auth/login` (401),
+  10 failures / 10 min, 1 h ban, table `f2b-immich`.
+- `seafile`: parses `seafile.log` for failed `POST /api2/auth-token/` or
+  `/api2/client-login/` (400/401/403), 10 failures / 10 min, 1 h ban, table
+  `f2b-seafile`.
+- Docker DNATs 443 to the Caddy container, so an input-chain ban would never
+  see the traffic; the `*-nftables` actions hook `nftables` `forward` at
+  priority -10 in their own tables and drop both TCP and UDP
+  (`meta l4proto { tcp, udp }`), so HTTP/3/QUIC cannot bypass a ban. The
+  Immich/Seafile jails reuse `caddy-auth-nftables` with per-jail `name`/`table`
+  overrides.
 
 ```sh
 sudo install -m 644 host/fail2ban/filter.d/caddy-opencode.conf /etc/fail2ban/filter.d/
@@ -56,11 +63,11 @@ sudo fail2ban-client set opencode unbanip 192.0.2.123
 
 - ufw: default deny incoming; 22/80/443 open; 4096 only from the proxy's
   static edge address `172.20.0.250`.
-- `unattended-upgrades` is enabled. Security updates were installed on
-  2026-11-23; kernel 6.12.118 is installed.
-- **Reboot pending.** A reboot drops every site and kills the opencode agent:
-  schedule it, do not treat it as a no-op. Confirm with
-  `test -f /var/run/reboot-required`.
+- `unattended-upgrades` is enabled. Edge was updated and rebooted on
+  2026-12-17: kernel 6.12.122, Docker 29.10.2, containerd 2.4.3; no reboot is
+  pending.
+- A reboot drops every site and kills the opencode agent; schedule it, do not
+  treat it as a no-op. Confirm with `test -f /var/run/reboot-required`.
 
 ## Proxy
 
