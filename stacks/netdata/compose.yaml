@@ -1,0 +1,51 @@
+# netdata — host metrics, Authelia-gated at netdata.prmcn.dynv6.net.
+#
+# Stateful private stack on its own default network (netdata_default); only
+# the edge proxy joins it. Deployed manually from this repository checkout.
+# Live host pieces:
+#   volumes: netdata_config, netdata_lib, netdata_cache (migrated from old VPS)
+name: netdata
+
+services:
+  netdata:
+    image: netdata/netdata@sha256:319014e80de981de03a0105525d7b2c7577f4133882238b7c925349e4b61d64c
+    container_name: netdata
+    hostname: server
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    cap_add:
+      - SYS_PTRACE
+      - SYS_ADMIN
+    security_opt:
+      - apparmor:unconfined
+      - no-new-privileges:true
+    volumes:
+      - config:/etc/netdata
+      - lib:/var/lib/netdata
+      - cache:/var/cache/netdata
+      - /:/root/rootfs:ro,rslave
+      - /etc/passwd:/host/etc/passwd:ro
+      - /etc/group:/host/etc/group:ro
+      - /etc/localtime:/host/etc/localtime:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /etc/os-release:/host/etc/os-release:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD-SHELL", "/usr/sbin/health.sh"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  config:
+    name: netdata_config
+  lib:
+    name: netdata_lib
+  cache:
+    name: netdata_cache
