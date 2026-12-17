@@ -20,11 +20,10 @@ host   opencode.service (systemd)       172.20.0.1:4096
         └─ repos, tools, provider credentials, sessions
 ```
 
-DNS: `*.prmcn.dynv6.net` and `*.metal.petermichon.fr` are wildcard A
-records to this host's public IP, so new names under those zones need no DNS
-work. Caddy issues one certificate per name via HTTP-01 and renews it. Legacy
-hostnames (`oc.prmcn.dynv6.net`, `oc.metal.petermichon.fr`) redirect to the
-canonical name; clients using Basic auth should use
+DNS: `*.prmcn.dynv6.net` is a wildcard A record to this host's public IP, so
+new names under that zone need no DNS work. Caddy issues one certificate per
+name via HTTP-01 and renews it. The legacy `oc.prmcn.dynv6.net` hostname
+redirects to the canonical name; clients using Basic auth should use
 `opencode.prmcn.dynv6.net` directly, since redirects can drop the
 `Authorization` header.
 

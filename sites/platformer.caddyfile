@@ -9,8 +9,3 @@ platformer.prmcn.dynv6.net {
 	header X-Robots-Tag "noindex"
 	reverse_proxy platformer-web:80
 }
-
-# legacy hostnames -> canonical
-platformer.metal.petermichon.fr {
-	redir https://platformer.prmcn.dynv6.net{uri} permanent
-}

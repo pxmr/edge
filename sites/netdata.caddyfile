@@ -5,7 +5,7 @@ netdata.prmcn.dynv6.net {
 	reverse_proxy netdata:19999
 }
 
-# legacy hostnames -> canonical
-ns.prmcn.dynv6.net, ns.petermichon.fr {
+# legacy hostname -> canonical
+ns.prmcn.dynv6.net {
 	redir https://netdata.prmcn.dynv6.net{uri} 308
 }

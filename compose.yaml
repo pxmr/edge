@@ -80,6 +80,7 @@ services:
       netdata_default:
       kuma_default:
       seafile_default:
+      immich_default:
     restart: unless-stopped
     # Docker's 10s default would SIGKILL Caddy exactly as the global
     # grace_period (Caddyfile) finishes draining in-flight requests.
@@ -177,6 +178,10 @@ networks:
   seafile_default:
     external: true
     name: seafile_default
+  # immich's default network: only the proxy joins it.
+  immich_default:
+    external: true
+    name: immich_default
 
 volumes:
   caddy-data:

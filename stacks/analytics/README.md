@@ -100,10 +100,9 @@ sudo systemctl start analytics-refresh.service
 `analytics.db`, and restarts `analytics-app`. The API opens SQLite at startup,
 so the restart is required. It runs every 15 minutes.
 
-The route is `analytics.metal.petermichon.fr` behind the same basic auth as
-`logs.unrom.com`. `analytics.unrom.com` needs a DNS A record before it can be
-added. The API has no auth of its own, so never publish its port; Caddy and the
-`edge` network are the boundary.
+The route is `analytics.prmcn.dynv6.net` behind Authelia. The API has no auth
+of its own, so never publish its port; Caddy and the `edge` network are the
+boundary.
 
 ## GeoIP
 

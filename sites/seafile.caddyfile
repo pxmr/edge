@@ -14,7 +14,7 @@ seafile.prmcn.dynv6.net {
 	reverse_proxy seafile:80
 }
 
-# legacy hostnames -> canonical
-drive.prmcn.dynv6.net, drive.petermichon.fr {
+# legacy hostname -> canonical
+drive.prmcn.dynv6.net {
 	redir https://seafile.prmcn.dynv6.net{uri} 308
 }

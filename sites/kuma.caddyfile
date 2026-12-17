@@ -6,6 +6,6 @@ uptime-kuma.prmcn.dynv6.net {
 }
 
 # legacy hostnames -> canonical
-kuma.prmcn.dynv6.net, status.prmcn.dynv6.net, status.petermichon.fr {
+kuma.prmcn.dynv6.net, status.prmcn.dynv6.net {
 	redir https://uptime-kuma.prmcn.dynv6.net{uri} 308
 }

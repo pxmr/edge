@@ -19,7 +19,7 @@ opencode.prmcn.dynv6.net {
 	}
 }
 
-# legacy hostnames -> canonical
-oc.prmcn.dynv6.net, oc.metal.petermichon.fr {
+# legacy hostname -> canonical
+oc.prmcn.dynv6.net {
 	redir https://opencode.prmcn.dynv6.net{uri} 308
 }

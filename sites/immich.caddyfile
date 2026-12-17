@@ -6,7 +6,13 @@ immich.prmcn.dynv6.net {
 	reverse_proxy immich-server:2283
 }
 
-# legacy hostnames -> canonical
-photos.prmcn.dynv6.net, photos.petermichon.fr {
+# legacy hostname -> canonical
+photos.prmcn.dynv6.net {
 	redir https://immich.prmcn.dynv6.net{uri} 308
+}
+
+# Kept as a direct alias for existing app profiles using this exact URL.
+photos.petermichon.fr {
+	header X-Robots-Tag "noindex"
+	reverse_proxy immich-server:2283
 }

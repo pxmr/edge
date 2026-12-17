@@ -7,8 +7,3 @@ analytics.prmcn.dynv6.net {
 
 	reverse_proxy analytics:8787
 }
-
-# legacy hostname -> canonical
-analytics.metal.petermichon.fr {
-	redir https://analytics.prmcn.dynv6.net{uri} permanent
-}
