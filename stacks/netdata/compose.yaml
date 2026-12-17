@@ -8,7 +8,7 @@ name: netdata
 
 services:
   netdata:
-    image: netdata/netdata@sha256:319014e80de981de03a0105525d7b2c7577f4133882238b7c925349e4b61d64c
+    image: netdata/netdata@sha256:96e3d6db1ccef717ce4e9e3c1a48b842e548c00ec2d108c05237a429e3eafa64
     container_name: netdata
     hostname: server
     restart: unless-stopped
