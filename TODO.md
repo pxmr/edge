@@ -66,8 +66,8 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 - [ ] Version `umami-backup` next to the retention job; move retention units to
       a versioned installer or Compose sidecar.
 - [ ] Private-stack migration from the old server (Immich, Seafile, netdata,
-      uptime-kuma); `immich.*` (upstream absent) and `seafile.*`, `netdata.*`,
-      `kuma.*` (after auth) are stopped/502 until migrated.
+      uptime-kuma); `netdata.*`, `uptime-kuma.*`, `seafile.*` are live on edge;
+      `immich.*` remains 502 until migrated.
 
 ## Monitoring and auth
 
