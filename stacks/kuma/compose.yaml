@@ -1,4 +1,5 @@
-# uptime-kuma — availability dashboard, Authelia-gated at kuma.prmcn.dynv6.net.
+# uptime-kuma — availability dashboard, Authelia-gated at
+# uptime-kuma.prmcn.dynv6.net.
 #
 # Stateful private stack on its own default network (kuma_default); only the
 # edge proxy joins it. Deployed manually from this repository checkout.
