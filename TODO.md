@@ -14,7 +14,8 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 
 - [x] Umami compose + pinned Umami/Postgres digests in `stacks/umami/`.
 - [x] Authelia SSO/MFA stack + Caddy `forward_auth` gate for analytics, ns,
-      status, drive, photos (`stacks/authelia/`, `snippets/authelia.caddyfile`).
+      status, drive (`stacks/authelia/`, `snippets/authelia.caddyfile`);
+      Immich keeps its own auth for native mobile clients.
 - [x] Per-app network isolation; Caddy static edge IP `172.20.0.250`; opencode
       port 4096 only reachable from the proxy.
 - [x] OpenCode dedicated user `/home/opencode` (no sudo/docker), password
@@ -62,8 +63,8 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 - [ ] Version `umami-backup` next to the retention job; move retention units to
       a versioned installer or Compose sidecar.
 - [ ] Private-stack migration from the old server (Immich, Seafile, netdata,
-      uptime-kuma); `photos.*`, `drive.*`, `ns.*`, `status.*` are stopped/502
-      after auth until migrated.
+      uptime-kuma); `photos.*` (upstream absent) and `drive.*`, `ns.*`,
+      `status.*` (after auth) are stopped/502 until migrated.
 
 ## Monitoring and auth
 
