@@ -52,7 +52,7 @@ and hand-installed copies of the systemd units.
 | `auth.prmcn.dynv6.net` | `authelia:9091` (SSO + MFA portal)                            |
 | `analytics.prmcn.dynv6.net` | `analytics:8787`, Authelia forward_auth (`noindex`)        |
 | `immich.prmcn.dynv6.net` | `immich-server:2283`, Immich's own auth (`noindex`)             |
-| `seafile.prmcn.dynv6.net` | `seafile:80` + `/socket.io/*` / `/sdoc-server/*` → `seadoc:80`, Authelia |
+| `seafile.prmcn.dynv6.net` | `seafile:80` + `/socket.io/*` / `/sdoc-server/*` → `seadoc:80`, Seafile's own auth |
 | `netdata.prmcn.dynv6.net` | `netdata:19999`, Authelia forward_auth (`noindex`)             |
 | `uptime-kuma.prmcn.dynv6.net` | `uptime-kuma:3001`, Authelia forward_auth (`noindex`)          |
 | `opencode.prmcn.dynv6.net` | `172.20.0.1:4096` — host process, agent Basic auth ([docs](docs/opencode.md)) |

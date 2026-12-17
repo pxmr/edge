@@ -14,8 +14,8 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 
 - [x] Umami compose + pinned Umami/Postgres digests in `stacks/umami/`.
 - [x] Authelia SSO/MFA stack + Caddy `forward_auth` gate for analytics, netdata,
-      uptime-kuma, seafile (`stacks/authelia/`, `snippets/authelia.caddyfile`);
-      Immich keeps its own auth for native mobile clients.
+      uptime-kuma (`stacks/authelia/`, `snippets/authelia.caddyfile`);
+      Immich and Seafile keep their own auth for native clients.
 - [x] Product-named private hostnames (`immich`, `seafile`, `netdata`, `kuma`,
       `opencode`) with 308 redirects from the old `photos`, `drive`, `ns`,
       `status`, `oc` names.

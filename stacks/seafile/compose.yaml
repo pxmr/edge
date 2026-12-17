@@ -1,5 +1,5 @@
-# seafile + seadoc — private file sync, Authelia-gated at
-# seafile.prmcn.dynv6.net.
+# seafile + seadoc — private file sync at seafile.prmcn.dynv6.net. Seafile
+# owns auth: the native desktop client cannot complete Authelia forward_auth.
 #
 # Stateful private stack on its own default network (seafile_default); only the
 # edge proxy joins it. Deployed manually from this repository checkout:

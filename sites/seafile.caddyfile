@@ -1,7 +1,8 @@
-# seafile + seadoc — private file sync, never indexed.
+# seafile + seadoc — private file sync, never indexed. Seafile owns auth: the
+# native desktop client cannot complete Authelia forward_auth, so the API, sync
+# and web UI share Seafile/Seadoc's own account/session handling.
 seafile.prmcn.dynv6.net {
 	header X-Robots-Tag "noindex"
-	import auth_gate
 	handle_path /socket.io/* {
 		rewrite * /socket.io{uri}
 		reverse_proxy seadoc:80
