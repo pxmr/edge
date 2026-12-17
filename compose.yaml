@@ -78,6 +78,7 @@ services:
       analytics_default:
       authelia_default:
       netdata_default:
+      kuma_default:
     restart: unless-stopped
     # Docker's 10s default would SIGKILL Caddy exactly as the global
     # grace_period (Caddyfile) finishes draining in-flight requests.
@@ -167,6 +168,10 @@ networks:
   netdata_default:
     external: true
     name: netdata_default
+  # uptime-kuma's default network: only the proxy joins it.
+  kuma_default:
+    external: true
+    name: kuma_default
 
 volumes:
   caddy-data:

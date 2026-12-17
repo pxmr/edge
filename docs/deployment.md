@@ -31,6 +31,7 @@ the deployment layer:
 | hardvoxel | `/srv/hardvoxel`      | `hardvoxel-web`                | none                                                                            | none                                         |
 | platformer| `/home/debian/git/platformer` | `platformer-web`       | none                                                                            | none                                         |
 | netdata   | `/srv/edge/stacks/netdata` (compose versioned in `stacks/netdata/`) | `netdata` | `netdata_config`, `netdata_lib`, `netdata_cache` | none |
+| uptime-kuma | `/srv/edge/stacks/kuma` (compose versioned in `stacks/kuma/`) | `uptime-kuma` | `kuma_data` | none |
 | analytics | `/srv/analytics` (source, local image), collector image `ghcr.io/pxmr/analytics-collector` | `analytics-app` UI/API, `analytics-collector` timer | `/var/lib/analytics` (collector DB/raw/key, `view/analytics.db`) | GHCR pull credentials if the packages are private |
 | opencode  | host process (systemd, documented in `docs/opencode.md`) | `opencode serve` | `~/.local/share/opencode` (sessions, provider auth) | `/etc/opencode/server.env` |
 
