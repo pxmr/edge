@@ -3,6 +3,7 @@
 # and web UI share Seafile/Seadoc's own account/session handling.
 seafile.prmcn.dynv6.net {
 	header X-Robots-Tag "noindex"
+	import logging seafile
 	handle_path /socket.io/* {
 		rewrite * /socket.io{uri}
 		reverse_proxy seadoc:80
