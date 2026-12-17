@@ -17,6 +17,7 @@ services:
     cap_add:
       - SYS_PTRACE
       - SYS_ADMIN
+      - DAC_OVERRIDE
     security_opt:
       - apparmor:unconfined
       - no-new-privileges:true
