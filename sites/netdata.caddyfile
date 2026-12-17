@@ -1,11 +1,11 @@
 # netdata — host metrics, Authelia-gated, never indexed.
-ns.prmcn.dynv6.net {
+netdata.prmcn.dynv6.net {
 	import auth_gate
 	header X-Robots-Tag "noindex, nofollow"
 	reverse_proxy netdata:19999
 }
 
-# legacy domain -> canonical
-ns.petermichon.fr {
-	redir https://ns.prmcn.dynv6.net{uri} permanent
+# legacy hostnames -> canonical
+ns.prmcn.dynv6.net, ns.petermichon.fr {
+	redir https://netdata.prmcn.dynv6.net{uri} 308
 }

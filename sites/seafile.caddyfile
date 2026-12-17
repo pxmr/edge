@@ -1,5 +1,5 @@
 # seafile + seadoc — private file sync, never indexed.
-drive.prmcn.dynv6.net {
+seafile.prmcn.dynv6.net {
 	header X-Robots-Tag "noindex"
 	import auth_gate
 	handle_path /socket.io/* {
@@ -13,6 +13,7 @@ drive.prmcn.dynv6.net {
 	reverse_proxy seafile:80
 }
 
-drive.petermichon.fr {
-	redir https://drive.prmcn.dynv6.net{uri} permanent
+# legacy hostnames -> canonical
+drive.prmcn.dynv6.net, drive.petermichon.fr {
+	redir https://seafile.prmcn.dynv6.net{uri} 308
 }

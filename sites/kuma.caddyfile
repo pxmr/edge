@@ -1,0 +1,11 @@
+# uptime-kuma — availability dashboard, Authelia-gated, never indexed.
+kuma.prmcn.dynv6.net {
+	import auth_gate
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy uptime-kuma:3001
+}
+
+# legacy hostnames -> canonical
+status.prmcn.dynv6.net, status.petermichon.fr {
+	redir https://kuma.prmcn.dynv6.net{uri} 308
+}

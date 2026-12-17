@@ -1,11 +1,12 @@
 # immich — private photo library, never indexed. Immich owns auth: the native
 # mobile app cannot complete Authelia forward_auth, so the API and web UI share
 # Immich's own account/session handling.
-photos.prmcn.dynv6.net {
+immich.prmcn.dynv6.net {
 	header X-Robots-Tag "noindex"
 	reverse_proxy immich-server:2283
 }
 
-photos.petermichon.fr {
-	redir https://photos.prmcn.dynv6.net{uri} permanent
+# legacy hostnames -> canonical
+photos.prmcn.dynv6.net, photos.petermichon.fr {
+	redir https://immich.prmcn.dynv6.net{uri} 308
 }

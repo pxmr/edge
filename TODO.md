@@ -13,9 +13,12 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 ## Done (as of 2026-12-15)
 
 - [x] Umami compose + pinned Umami/Postgres digests in `stacks/umami/`.
-- [x] Authelia SSO/MFA stack + Caddy `forward_auth` gate for analytics, ns,
-      status, drive (`stacks/authelia/`, `snippets/authelia.caddyfile`);
+- [x] Authelia SSO/MFA stack + Caddy `forward_auth` gate for analytics, netdata,
+      kuma, seafile (`stacks/authelia/`, `snippets/authelia.caddyfile`);
       Immich keeps its own auth for native mobile clients.
+- [x] Product-named private hostnames (`immich`, `seafile`, `netdata`, `kuma`,
+      `opencode`) with 308 redirects from the old `photos`, `drive`, `ns`,
+      `status`, `oc` names.
 - [x] Per-app network isolation; Caddy static edge IP `172.20.0.250`; opencode
       port 4096 only reachable from the proxy.
 - [x] OpenCode dedicated user `/home/opencode` (no sudo/docker), password
@@ -63,8 +66,8 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 - [ ] Version `umami-backup` next to the retention job; move retention units to
       a versioned installer or Compose sidecar.
 - [ ] Private-stack migration from the old server (Immich, Seafile, netdata,
-      uptime-kuma); `photos.*` (upstream absent) and `drive.*`, `ns.*`,
-      `status.*` (after auth) are stopped/502 until migrated.
+      uptime-kuma); `immich.*` (upstream absent) and `seafile.*`, `netdata.*`,
+      `kuma.*` (after auth) are stopped/502 until migrated.
 
 ## Monitoring and auth
 
@@ -92,7 +95,7 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
       `cipheros` URLs, pin base images/Actions and upgrade Hono patch versions.
 - [ ] Add app-specific CSP; assess `X-Frame-Options` before applying it to
       customer domains.
-- [ ] Fix `bin/health.sh` legacy `oc.metal.*` check (expects 401, gets 301) so
+- [x] Fix `bin/health.sh` legacy `oc.metal.*` check (expects 401, gets 301) so
       deploys don't log a false warning.
 
 ## Docs

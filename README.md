@@ -49,9 +49,18 @@ and hand-installed copies of the systemd units.
 | `www.namecada.com`| 301 → `namecada.com`                                          |
 | `stats.unrom.com` | `umami:3000` (`noindex`)                                      |
 | `logs.unrom.com`  | static `stats-report` volume, basic auth (`noindex`)          |
-| `analytics.metal.petermichon.fr` | `analytics:8787`, basic auth (`noindex`)        |
-| `oc.metal.petermichon.fr`, `oc.metal.prmcn.dynv6.net` | `172.20.0.1:4096` — host process, agent Basic auth ([docs](docs/opencode.md)) |
-| `platformer.metal.petermichon.fr`, `platformer.metal.prmcn.dynv6.net` | `platformer-web:80` (static game, `noindex`) |
+| `auth.prmcn.dynv6.net` | `authelia:9091` (SSO + MFA portal)                            |
+| `analytics.prmcn.dynv6.net` | `analytics:8787`, Authelia forward_auth (`noindex`)        |
+| `immich.prmcn.dynv6.net` | `immich-server:2283`, Immich's own auth (`noindex`)             |
+| `seafile.prmcn.dynv6.net` | `seafile:80` + `/socket.io/*` / `/sdoc-server/*` → `seadoc:80`, Authelia |
+| `netdata.prmcn.dynv6.net` | `netdata:19999`, Authelia forward_auth (`noindex`)             |
+| `kuma.prmcn.dynv6.net` | `uptime-kuma:3001`, Authelia forward_auth (`noindex`)            |
+| `opencode.prmcn.dynv6.net` | `172.20.0.1:4096` — host process, agent Basic auth ([docs](docs/opencode.md)) |
+| `platformer.prmcn.dynv6.net` | `platformer-web:80` (static game, `noindex`)                   |
+
+Legacy hostnames (`photos`, `drive`, `ns`, `status`, `oc` under
+`prmcn.dynv6.net`, and the old `.petermichon.fr` / `.metal.*` names) redirect to
+the canonical hosts above.
 
 Which hostname belongs to which tenant is decided by the nohonu backend from
 the `Host` header. The proxy only maps names to services.
