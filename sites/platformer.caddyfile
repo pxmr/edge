@@ -11,6 +11,6 @@ platformer.prmcn.dynv6.net {
 }
 
 # legacy hostnames -> canonical
-platformer.metal.petermichon.fr, platformer.metal.prmcn.dynv6.net {
+platformer.metal.petermichon.fr {
 	redir https://platformer.prmcn.dynv6.net{uri} permanent
 }

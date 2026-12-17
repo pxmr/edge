@@ -59,8 +59,8 @@ and hand-installed copies of the systemd units.
 | `platformer.prmcn.dynv6.net` | `platformer-web:80` (static game, `noindex`)                   |
 
 Legacy hostnames (`photos`, `drive`, `ns`, `status`, `oc` under
-`prmcn.dynv6.net`, and the old `.petermichon.fr` / `.metal.*` names) redirect to
-the canonical hosts above.
+`prmcn.dynv6.net`, and the old `*.petermichon.fr` names) redirect to the
+canonical hosts above.
 
 Which hostname belongs to which tenant is decided by the nohonu backend from
 the `Host` header. The proxy only maps names to services.
