@@ -77,6 +77,7 @@ services:
       hardvoxel_default:
       analytics_default:
       authelia_default:
+      netdata_default:
     restart: unless-stopped
     # Docker's 10s default would SIGKILL Caddy exactly as the global
     # grace_period (Caddyfile) finishes draining in-flight requests.
@@ -162,6 +163,10 @@ networks:
   authelia_default:
     external: true
     name: authelia_default
+  # netdata's default network: only the proxy joins it.
+  netdata_default:
+    external: true
+    name: netdata_default
 
 volumes:
   caddy-data:
