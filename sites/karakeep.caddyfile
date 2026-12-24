@@ -1,0 +1,10 @@
+# karakeep — private bookmark library, never indexed. Karakeep owns auth:
+# mobile apps and the browser extension talk to its API directly, so no
+# forward_auth gate.
+karakeep.prmcn.dynv6.net {
+	encode zstd gzip
+	import security_headers
+	import logging karakeep
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy karakeep:3000
+}

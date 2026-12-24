@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Karakeep backup
+
+[Timer]
+OnCalendar=*-*-* 03:45:00 UTC
+Persistent=true
+RandomizedDelaySec=15m
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

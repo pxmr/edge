@@ -1,0 +1,11 @@
+[Unit]
+Description=Back up Karakeep database, assets and secrets
+Documentation=file:///srv/edge/stacks/karakeep/README.md
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/karakeep-backup
+Nice=10
+IOSchedulingClass=idle

@@ -36,6 +36,7 @@ the deployment layer:
 | immich    | `/srv/edge/stacks/immich` (compose versioned in `stacks/immich/`) | `immich-server`, `immich-machine-learning`, `redis`, `database` (`immich_postgres`) | `/srv/immich/library`, `/srv/immich/postgres`, `/srv/immich/model-cache` | `/srv/immich/.env` |
 | analytics | `/srv/analytics` (source, local image), collector image `ghcr.io/pxmr/analytics-collector` | `analytics-app` UI/API, `analytics-collector` timer | `/var/lib/analytics` (collector DB/raw/key, `view/analytics.db`) | GHCR pull credentials if the packages are private |
 | opencode  | host process (systemd, documented in `docs/opencode.md`) | `opencode serve` | `~/.local/share/opencode` (sessions, provider auth) | `/etc/opencode/server.env` |
+| karakeep  | `/srv/edge/stacks/karakeep` (compose versioned in `stacks/karakeep/`) | `web`, `chrome`, `meilisearch`, `ollama` | `/srv/karakeep/data`, `/srv/karakeep/meilisearch`, `/srv/karakeep/ollama`; local backups in `/var/backups/karakeep` | `/srv/karakeep/.env` |
 
 `hardvoxel` builds its site image from source, so it is deployed manually until
 it publishes an image and can join `bin/app-deploy.sh`.

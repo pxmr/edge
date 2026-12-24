@@ -58,6 +58,7 @@ and hand-installed copies of the systemd units.
 | `opencode.prmcn.dynv6.net` | `172.20.0.1:4096` — host process, agent Basic auth ([docs](docs/opencode.md)) |
 | `platformer.prmcn.dynv6.net` | `platformer-web:80` (static game, `noindex`)                   |
 | `photos.petermichon.fr` | `immich-server:2283`, Immich's own auth (legacy direct alias, `noindex`) |
+| `karakeep.prmcn.dynv6.net` | `karakeep:3000`, Karakeep's own auth (`noindex`) |
 
 Legacy hostnames under `prmcn.dynv6.net` (`photos`, `drive`, `ns`, `status`,
 `kuma`, `oc`) redirect to the canonical hosts above. `photos.petermichon.fr`

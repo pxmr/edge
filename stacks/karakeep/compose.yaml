@@ -1,0 +1,102 @@
+# karakeep — private bookmark library with local AI tagging.
+#
+# Stateful stack on its own default network; only `web` joins the shared edge
+# network, where Caddy reaches it as `karakeep:3000`. Deployed manually from
+# this repository checkout:
+#   docker compose -f /srv/edge/stacks/karakeep/compose.yaml up -d --wait
+#
+# Live host pieces:
+#   secrets: /srv/karakeep/.env (mode 600)
+#   data:    /srv/karakeep/data        (SQLite DB + assets)
+#            /srv/karakeep/meilisearch (search index; rebuildable)
+#            /srv/karakeep/ollama      (local model weights)
+#   models:  gemma3:4b (tags + summaries), embeddinggemma (semantic search)
+name: karakeep
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  web:
+    container_name: karakeep_web
+    image: ghcr.io/karakeep-app/karakeep:0.36.0@sha256:b6edd18580d4db13093fcddc6cd1fafc9787524a265c4060352f34c91ca8c9d2
+    restart: unless-stopped
+    env_file:
+      - /srv/karakeep/.env
+    environment:
+      DATA_DIR: /data
+      MEILI_ADDR: http://meilisearch:7700
+      BROWSER_WEB_URL: http://chrome:9222
+    volumes:
+      - /srv/karakeep/data:/data
+    depends_on:
+      chrome:
+        condition: service_started
+      meilisearch:
+        condition: service_started
+      ollama:
+        condition: service_started
+    networks:
+      default:
+      edge:
+        aliases:
+          - karakeep
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  chrome:
+    container_name: karakeep_chrome
+    image: ghcr.io/karakeep-app/karakeep-chrome:release@sha256:262d67285177e3cb00dd3746a5eb863330847f4826fb1888624396eeea6a78fc
+    restart: unless-stopped
+    init: true
+    command:
+      - --disable-gpu
+      - --disable-dev-shm-usage
+      - --hide-scrollbars
+      - --disable-blink-features=AutomationControlled
+      - --window-size=1440,900
+    networks:
+      - default
+    logging: *logging
+
+  meilisearch:
+    container_name: karakeep_meilisearch
+    image: getmeili/meilisearch:v1.55.0@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c
+    restart: unless-stopped
+    env_file:
+      - /srv/karakeep/.env
+    environment:
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - /srv/karakeep/meilisearch:/meili_data
+    networks:
+      - default
+    logging: *logging
+
+  ollama:
+    container_name: karakeep_ollama
+    image: ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
+    restart: unless-stopped
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_KEEP_ALIVE: 5m
+      OLLAMA_MAX_LOADED_MODELS: "2"
+      OLLAMA_NUM_PARALLEL: "1"
+    volumes:
+      - /srv/karakeep/ollama:/root/.ollama
+    networks:
+      - default
+    logging: *logging
+
+networks:
+  edge:
+    external: true
+    name: edge
