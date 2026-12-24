@@ -47,6 +47,14 @@ is ever discarded.
 `DISABLE_SIGNUPS=true` is set after the first account is created. Add further
 users from Admin Settings > Users List.
 
+## Organizing convention
+
+The account starts with four purpose tags (`use/act`, `use/read`,
+`use/reference`, `use/make`) and five smart lists: **Inbox** (archived items
+with none of those tags), **Act**, **Read**, **Reference** and **Make**.
+Optionally add topic tags and the "why" note after saving; `use/*` is the only
+manual classification. Do not let automatic tagging invent `use/*` tags.
+
 ## Backups
 
 `karakeep-backup.timer` runs daily at 03:45 UTC into `/var/backups/karakeep`
