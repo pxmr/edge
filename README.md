@@ -242,16 +242,17 @@ sudo systemctl restart systemd-journald
 # Docker: default container log rotation (already present on the live host;
 # restart docker only on a new install or after changing this file).
 sudo install -D -m 644 host/docker/daemon.json /etc/docker/daemon.json
-# Weekly Docker build-cache/dangling-image prune + apt autoremove/clean + journal vacuum.
+# Weekly Docker cache/unused-image prune + apt autoremove/clean + journal vacuum.
 sudo install -m 644 systemd/edge-cleanup.service systemd/edge-cleanup.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now edge-cleanup.timer
 ```
 
 `edge-cleanup.timer` runs Sunday at 04:00 server time (with a random delay) and
-never prunes volumes, stopped containers or tagged rollback images. The first
-run can be triggered with `sudo systemctl start edge-cleanup.service`; results
-go to `journalctl -u edge-cleanup.service`.
+removes unused Docker images/cache older than seven days. It never prunes
+volumes, containers or images still used by a container. The first run can be
+triggered with `sudo systemctl start edge-cleanup.service`; results go to
+`journalctl -u edge-cleanup.service`.
 
 ## Adding an app
 
