@@ -5,7 +5,8 @@
 # edge proxy joins it. Deployed manually from this repository checkout.
 # Live host pieces:
 #   volumes: beszel_data (hub), beszel_agent_data, beszel_socket (shared unix socket)
-#   secret:  /etc/edge/beszel-agent.env (KEY from the hub Add System dialog)
+#   secret:  /etc/edge/beszel-agent.env (KEY from the hub Add System dialog;
+#            mode 600, owned by the deploy user)
 #
 # The hub starts by default. The agent is behind the `agent` profile so the
 # hub can be brought up and the one-time admin/system setup completed first:

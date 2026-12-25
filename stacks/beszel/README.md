@@ -36,11 +36,13 @@ Then:
 2. Click **Add System**. Set **Name** to e.g. `edge`, set **Host / IP** to
    `/beszel_socket/beszel.sock` (a Unix socket path — the Port field hides),
    and copy the **Public Key** shown.
-3. Save it as `/etc/edge/beszel-agent.env` (root-owned, mode 600):
+3. Save it as `/etc/edge/beszel-agent.env` (mode 600, owned by the deploy
+   user so Compose can read it):
 
    ```sh
    sudo install -d -m 755 /etc/edge
    printf "KEY='%s'\n" '<public-key-from-hub>' | sudo tee /etc/edge/beszel-agent.env >/dev/null
+   sudo chown "$USER":"$(id -gn)" /etc/edge/beszel-agent.env
    sudo chmod 600 /etc/edge/beszel-agent.env
    ```
 
