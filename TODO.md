@@ -10,7 +10,84 @@ manual. Public apps each have their own compose network; only the proxy joins
 them all. OpenCode runs as the dedicated unprivileged `opencode` user; admin
 UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 
-## Done (as of 2026-12-17)
+## Residual risks (prioritized work queue)
+
+- [ ] **OpenCode public exposure (highest):** decide and implement either
+      Tailscale/WireGuard-only access, an extra gate (`X-OC-Key`/MFA/reverse
+      proxy in front), or explicit documented acceptance. It currently relies
+      on TLS, a long Basic-auth password and fail2ban, with no MFA.
+- [ ] **Review app-auth exceptions:** Immich, Seafile, Karakeep and OpenCode
+      bypass Authelia SSO/MFA and protect themselves. Review whether any can
+      add MFA/SSO or document the risk acceptance and compensating controls.
+- [ ] **Karakeep fail2ban jail:** add a login-failure filter/jail using the
+      forward-chain nftables action and extend the real-Caddy log contract test;
+      verify ban/unban on host.
+- [ ] **`logs.unrom.com` brute-force/report exposure:** add a fail2ban jail
+      for its Basic-auth 401s (it has no access log today, so decide how to log
+      without duplicating the report) and/or move it behind Authelia; the report
+      contains client IPs.
+- [ ] **`stats.unrom.com` auth (if desired):** protect the Umami UI behind
+      Authelia while keeping public collect endpoints working (needs
+      `auth.unrom.com` DNS/cookie domain or an alternate gate).
+- [ ] **Pin remaining production images:** replace `:latest` on unrom,
+      namecada, veodee and analytics with digests; wire Renovate across app
+      repos and gate digest bumps on review/merge.
+- [ ] **Backups and restore:** add `backup.sh`, a tested restore procedure and
+      a schedule (explicitly deferred earlier; covers Immich, Seafile, Authelia,
+      Umami and other stateful data).
+- [ ] **External uptime/TLS monitoring:** configure an external check
+      (Healthchecks.io/UptimeRobot/another host) for `nohonu.com` and
+      `unrom.com` plus TLS expiry, and point `MONITOR_PING_URL` at a
+      dead-man's-switch.
+- [ ] **Authelia SMTP notifier:** configure SMTP so identity-verification codes
+      are delivered by email instead of `/srv/authelia/data/notification.txt`.
+- [ ] **CSP / framing headers:** add app-specific CSPs where safe (unrom, etc.
+      hardvoxel already has one) and decide/document the `X-Frame-Options`
+      policy; framing denial is unsafe to apply to customer domains.
+- [ ] **Unrom data-path hardening:** stream/cache `/api/export/*` files,
+      short-circuit HEAD, add SRI/CSP allowlist for the analytics script, and
+      validate `cipheros` URLs.
+- [ ] **Unrom dependency/build hardening:** pin base images and Actions, and
+      upgrade Hono patch versions.
+- [ ] **Nohonu archive/ref hardening:** cap ZIP decompression size/file count,
+      stream GitHub archive downloads before the 50 MB check, and validate
+      `ref`.
+- [ ] **Seafile/Seadoc upgrade:** plan and test the major Seafile/Seadoc upgrade
+      (currently `13.0.25`/old Seadoc); complete a tested restore before
+      touching production.
+- [ ] **Version host-side overrides:** move `compose.override.yaml` for unrom,
+      nohonu, namecada, veodee and hardvoxel into their app repos; copy/adapt
+      unrom's compose including the override into `stacks/unrom/compose.yaml`
+      and disable bundled Caddy.
+- [ ] **Platformer isolation:** move platformer off the shared `edge` network
+      and fix its stale saved compose path (`/home/debian/git/platformer`).
+- [ ] **Secrets consolidation:** move app secrets to `/etc/edge/<stack>.env`
+      with `.env.example` templates; remove stale envs such as
+      `/opt/seafile/.env` and `/home/debian/docker/immich/.env` if unused; and
+      document rotation.
+- [ ] **Inventory nohonu/veodee:** record their compose files, environment keys
+      and volumes and fill their "Secrets" column in `docs/deployment.md`.
+- [ ] **Finish stack layout migration:** migrate the live host to the target
+      layout without losing named volumes, explicitly preserve volume names
+      (`umami_db-data`, `nohonu_nohonu_data`, `edge_*`), and remove old
+      `/srv/<app>` stacks after a successful cutover.
+- [ ] **Throwaway-host test:** validate the whole stack on a throwaway host
+      before touching production (especially before Seafile upgrade/migration).
+- [ ] **Version Umami maintenance:** version `umami-backup` next to the
+      retention job and move retention units to a versioned installer or
+      Compose sidecar.
+- [ ] **Re-check host hardening:** after rebuilds verify SSH, fail2ban, ufw and
+      Authelia against `docs/security.md`; confirm `docs/security.md` no longer
+      lists stale reboot/version state.
+- [ ] **Document customer-domain header limits:** record the deliberate
+      no-HSTS / no-framing-header decision for customer custom domains as an
+      accepted risk (or revisit with per-domain ownership checks).
+- [ ] **Refresh docs:** update `docs/deployment.md` and `README.md` for current
+      layouts, network names, Authelia and host overrides; keep
+      `/home/p/Documents/Chat/vps-current-issues.md` updated or remove it once
+      superseded.
+
+## Done (as of 2026-12-25)
 
 - [x] Umami compose + pinned Umami/Postgres digests in `stacks/umami/`.
 - [x] Authelia SSO/MFA stack + Caddy `forward_auth` gate for analytics, netdata,
@@ -40,64 +117,6 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
       open-redirect fix, Images workflow gated on CI success.
 - [x] `logs.unrom.com` Basic-auth still in use; `/etc/edge/stats-auth` remains
       required for Caddy startup.
-
-## App stack consolidation
-
-- [ ] Copy/adapt the unrom compose file into `stacks/unrom/compose.yaml`,
-      including the untracked `compose.override.yaml` (network aliases,
-      hardening, bundled Caddy disabled). Version that override in the unrom
-      repository so a clean redeploy cannot silently break routing/hardening.
-- [ ] Version the other host-side `compose.override.yaml` files (nohonu,
-      namecada, veodee, hardvoxel) in their app repos; currently they exist only
-      on the host.
-- [ ] Inventory nohonu and veodee compose files, environment keys and volumes,
-      then fill their "Secrets" column in `docs/deployment.md`.
-- [ ] Remove the old `/srv/<app>` stacks after a successful cutover.
-- [ ] Migrate the live host to the target layout without losing named volumes.
-- [ ] Test the whole stack on a throwaway host before touching production.
-- [ ] Preserve existing volume names explicitly (`umami_db-data`,
-      `nohonu_nohonu_data`, `edge_*`) so a project rename does not orphan data.
-- [ ] Move platformer off the `edge` network and fix its saved compose path
-      (still points at `/home/debian/git/platformer` after the home move).
-
-## Secrets, images, backups
-
-- [ ] Pin remaining production app images by digest (`:latest` on unrom,
-      namecada, veodee, analytics) and wire Renovate across app repos; gate
-      digest bumps on review/merge.
-- [ ] Move app secrets to `/etc/edge/<stack>.env` with `.env.example` templates.
-- [ ] Remove stale secrets/envs from unused stacks (`/opt/seafile/.env`,
-      `/home/debian/docker/immich/.env` if still unused) and document rotation.
-- [ ] Add `bootstrap.sh`, `backup.sh` and a tested restore procedure.
-- [ ] Version `umami-backup` next to the retention job; move retention units to
-      a versioned installer or Compose sidecar.
-
-## Monitoring and auth
-
-- [ ] Add an external uptime check (Healthchecks.io, UptimeRobot, another host)
-      with TLS-expiry monitoring for apex hosts; the on-host timer cannot see a
-      dead host.
-- [ ] Configure Authelia SMTP notifier (identity-verification codes currently
-      go to `/srv/authelia/data/notification.txt`).
-- [ ] Protect `logs.unrom.com` and `stats.unrom.com` with Authelia if desired:
-      add `auth.unrom.com` DNS + cookie domain, then add `forward_auth` (keep
-      Umami collect endpoints public).
-- [ ] `logs.unrom.com` 401s are outside fail2ban; revisit if it starts getting
-      hit.
-
-## Security and host
-
-- [ ] Re-check host hardening after a rebuild (SSH, fail2ban, ufw, Authelia; see
-      `docs/security.md`).
-- [ ] Nohonu remaining: cap ZIP decompression (size/file count) and stream
-      GitHub archive downloads before the 50 MB check; validate `ref`.
-- [ ] Unrom remaining: stream/cache `/api/export/*` files, short-circuit HEAD,
-      add CSP/frame headers, SRI/CSP allowlist for analytics script, validate
-      `cipheros` URLs, pin base images/Actions and upgrade Hono patch versions.
-- [ ] Add app-specific CSP; assess `X-Frame-Options` before applying it to
-      customer domains.
-- [x] Fix `bin/health.sh` legacy `oc.metal.*` check (expects 401, gets 301) so
-      deploys don't log a false warning.
 
 ## Caddy policy verification
 
@@ -168,10 +187,3 @@ a hand-written approximation.
       `bin/deploy.sh`; it does not replace the compiled-policy and real-Caddy
       checks above. (Chosen over Alloy/TLA+ to keep it runnable in CI/deploy
       without a JVM/solver toolchain; the invariants are the same.)
-
-## Docs
-
-- [ ] Refresh `docs/deployment.md` / `README.md` for current layouts, network
-      names, Authelia, and host overrides.
-- [ ] Keep `/home/p/Documents/Chat/vps-current-issues.md` updated or remove it
-      once superseded by this file.
