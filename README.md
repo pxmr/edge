@@ -78,6 +78,7 @@ stacks/umami/          versioned Umami compose + retention job (applied manually
 docs/deployment.md     target host deployment model and migration checklist
 docs/opencode.md       the opencode host process and its route
 docs/security.md       host baseline, fail2ban jail and known risks
+docs/architecture-model.md  structural invariants checked by bin/architecture_model.py
 host/                  sshd + fail2ban hardening, installed on the host
 systemd/               edge-monitor, edge-deploy, edge-apps, edge-alert units
 monitor.env.example    alert destination template (copy to /etc/edge/monitor.env)
@@ -86,6 +87,7 @@ bin/deploy.sh          pull, validate, reload-or-recreate, smoke, rollback
 bin/validate.sh        Caddyfile + compose validation (used by deploy and CI)
 bin/caddy_render.py    render sites/*.caddyfile from caddy-policy.json
 bin/caddy_policy.py    compiled Caddy host/path/auth/upstream/log/TLS checker
+bin/architecture_model.py  structural compose/fail2ban/deploy state model
 bin/caddy_integration_test.py  real-Caddy + mock-upstream routing/auth suite
 bin/caddy_drift_check.py  live Caddy config vs compiled repo/policy drift check
 bin/public_conformance.py  external DNS/TLS/auth/redirect/fingerprint probes

@@ -160,9 +160,14 @@ a hand-written approximation.
       forwarded-header spoof overwrite, open-redirect path injection,
       malformed/ambiguous CL+TE requests, WebSocket/header handling.
       (`bin/public_conformance.py` + `bin/caddy_integration_test.py`)
-- [ ] Optional formal structural model (Alloy/TLA+) over routes, networks, auth
-      zones and deploy/fail2ban state transitions for audit; does not replace
-      the compiled-policy and real-Caddy checks above.
+- [x] Add an executable finite-state structural model
+      (`bin/architecture_model.py`, `docs/architecture-model.md`): compose
+      upstream/network reachability, fail2ban forward-chain ban invariants and
+      reachable-state timing exploration, and deploy validate/apply/rollback
+      state machine. It found and fixed validation-failure rollback drift in
+      `bin/deploy.sh`; it does not replace the compiled-policy and real-Caddy
+      checks above. (Chosen over Alloy/TLA+ to keep it runnable in CI/deploy
+      without a JVM/solver toolchain; the invariants are the same.)
 
 ## Docs
 

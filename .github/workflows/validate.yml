@@ -17,7 +17,7 @@ jobs:
       - name: Shell syntax and lint
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq shellcheck
+          sudo apt-get install -y -qq shellcheck python3-yaml
           sh -n bin/*.sh
           shellcheck bin/*.sh
 

@@ -52,14 +52,6 @@ done
 # A missing container (first run, or after `down`) must be created, not reloaded.
 docker compose ps -q caddy | grep -q . || container_changed=1
 
-if [ "$rebuild" -eq 1 ]; then
-	echo "==> building proxy image"
-	docker compose build
-fi
-
-echo "==> validating"
-./bin/validate.sh
-
 apply() {
 	if [ "$rebuild" -eq 1 ] || [ "$container_changed" -eq 1 ]; then
 		docker compose up -d --wait
@@ -78,6 +70,18 @@ rollback() {
 	fi
 	apply
 }
+
+if [ "$rebuild" -eq 1 ]; then
+	echo "==> building proxy image"
+	docker compose build
+fi
+
+echo "==> validating"
+if ! ./bin/validate.sh; then
+	echo "==> validation failed; rolling back to $PREV" >&2
+	rollback
+	exit 1
+fi
 
 if ! apply; then
 	rollback

@@ -20,6 +20,10 @@ fi
 # fail if sites/*.caddyfile was hand-edited or has not been regenerated.
 python3 bin/caddy_render.py --check
 
+# Finite-state structural model: compose network/auth reachability, fail2ban
+# ban invariants, and deploy rollback state machine.
+python3 bin/architecture_model.py
+
 # The config uses the OVH DNS provider, so validation needs the built image.
 if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
 	echo "building $IMAGE for validation" >&2
