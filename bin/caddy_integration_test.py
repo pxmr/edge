@@ -102,8 +102,11 @@ def make_handler(service):
             })
             path_only = self.path.split("?", 1)[0]
             if service == "authelia:9091" and path_only == "/api/authz/forward-auth":
-                if headers.get("x-test-auth", "").lower() == "deny":
+                mode = headers.get("x-test-auth", "").lower()
+                if mode == "deny":
                     self.send(401, {"Content-Type": "application/json"}, b'{"status":"denied"}')
+                elif mode == "error":
+                    self.send(503, {"Content-Type": "application/json"}, b'{"status":"unavailable"}')
                 else:
                     self.send(200, {
                         "Content-Type": "application/json",
@@ -112,6 +115,9 @@ def make_handler(service):
                         "Remote-Groups": "users,admins",
                         "Remote-Name": "Auth User",
                     }, b'{"ok":true}')
+                return
+            if headers.get("x-test-upstream", "").lower() == "abort":
+                self.close_connection = True
                 return
             payload = json.dumps({
                 "service": service,
@@ -440,6 +446,138 @@ def run_suite(image, policy_path):
         deny_auth_hits = [r for r in records if r["service"] == "authelia:9091" and r["path"].split("?", 1)[0] == auth_path]
         if len(deny_auth_hits) != 1:
             errors.append(f"forward_auth deny: expected 1 auth call, got {len(deny_auth_hits)}")
+
+        # Host normalization: canonical hosts must not fall through to the custom-domain catch-all.
+        for wire_host in ("IMMICH.PRMCN.DYNV6.NET", "immich.prmcn.dynv6.net:8080"):
+            before = recorder.snapshot()
+            status, _, body = http_request(port, wire_host, "/api/server/ping", "GET")
+            request_count += 1
+            records = recorder.since(before)
+            try:
+                service = json.loads(body).get("service")
+            except (json.JSONDecodeError, AttributeError):
+                service = None
+            if status != 200 or service != "immich-server:2283":
+                errors.append(f"host normalization {wire_host!r}: status={status} service={service!r} (expected immich-server:2283)")
+            if any(r["service"] == "authelia:9091" and r["path"].split("?", 1)[0] == auth_path for r in records):
+                errors.append(f"host normalization {wire_host!r}: unexpectedly called forward_auth")
+
+        # Trailing-dot Host must fail closed (421), not fall through to nohonu backend.
+        for wire_host in ("immich.prmcn.dynv6.net.", "www.nohonu.com."):
+            before = recorder.snapshot()
+            status, _, _ = http_request(port, wire_host, "/", "GET")
+            request_count += 1
+            records = recorder.since(before)
+            if status != 421:
+                errors.append(f"trailing-dot host {wire_host!r}: status={status} != 421")
+            if records:
+                errors.append(f"trailing-dot host {wire_host!r}: reached an upstream ({[r['service'] for r in records]})")
+
+        # Path traversal must not cross a path-routing boundary to another upstream.
+        traversal_cases = [
+            ("nohonu.com", "/api/../secret", "nohonu-backend:8080"),
+            ("unrom.com", "/api/../secret", "unrom-api:3000"),
+            ("seafile.prmcn.dynv6.net", "/sdoc-server/../x", "seadoc:80"),
+            ("seafile.prmcn.dynv6.net", "/socket.io/../x", "seadoc:80"),
+        ]
+        for wire_host, path, forbidden_service in traversal_cases:
+            status, _, body = http_request(port, wire_host, path, "GET")
+            request_count += 1
+            try:
+                service = json.loads(body).get("service")
+            except (json.JSONDecodeError, AttributeError):
+                service = None
+            if service == forbidden_service:
+                errors.append(f"path traversal {wire_host}{path}: unexpectedly reached {forbidden_service}")
+
+        # Authelia-gated hosts must invoke forward_auth on every path shape.
+        for path in ("//", "/./", "/api/../x", "/%2e%2e/x", "//api/x", "/x?next=/api/y"):
+            before = recorder.snapshot()
+            status, _, body = http_request(port, "analytics.prmcn.dynv6.net", path, "GET", {
+                "Remote-User": "attacker",
+            })
+            request_count += 1
+            records = recorder.since(before)
+            auth_hits = [r for r in records if r["service"] == "authelia:9091" and r["path"].split("?", 1)[0] == auth_path]
+            app_hits = [r for r in records if r["service"] != "authelia:9091"]
+            if status == 200 and len(auth_hits) != 1:
+                errors.append(f"adversarial path {path}: status 200 with {len(auth_hits)} forward_auth calls")
+            if app_hits and not auth_hits:
+                errors.append(f"adversarial path {path}: application upstream reached without forward_auth")
+
+        # Session cookie must be forwarded to Authelia (not stripped by Caddy).
+        before = recorder.snapshot()
+        status, _, _ = http_request(port, "analytics.prmcn.dynv6.net", "/", "GET", {
+            "Cookie": "authelia_session=test-session",
+        })
+        request_count += 1
+        records = recorder.since(before)
+        auth_hits = [r for r in records if r["service"] == "authelia:9091" and r["path"].split("?", 1)[0] == auth_path]
+        if status != 200 or len(auth_hits) != 1 or "authelia_session=test-session" not in auth_hits[0]["headers"].get("cookie", ""):
+            errors.append("forward_auth did not forward the session cookie to Authelia")
+
+        # Query strings must not affect path routing.
+        query_cases = [
+            ("unrom.com", "/api?x=1", "unrom-api:3000"),
+            ("unrom.com", "/api/?x=1", "unrom-api:3000"),
+            ("unrom.com", "/apiary?x=/api", "unrom-web:3001"),
+            ("nohonu.com", "/api?x=1", "nohonu-web:80"),
+            ("nohonu.com", "/api/x?next=/secret", "nohonu-backend:8080"),
+        ]
+        for wire_host, path, expected_service in query_cases:
+            status, _, body = http_request(port, wire_host, path, "GET")
+            request_count += 1
+            try:
+                service = json.loads(body).get("service")
+            except (json.JSONDecodeError, AttributeError):
+                service = None
+            if status != 200 or service != expected_service:
+                errors.append(f"query routing {wire_host}{path}: status={status} service={service!r} != {expected_service}")
+
+        # WebSocket upgrade requests must reach the correct upstream with Upgrade intact.
+        ws_headers = {
+            "Connection": "Upgrade",
+            "Upgrade": "websocket",
+            "Sec-WebSocket-Version": "13",
+            "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==",
+        }
+        for wire_host, path, expected_service in (
+            ("seafile.prmcn.dynv6.net", "/socket.io/?EIO=4&transport=websocket", "seadoc:80"),
+            ("immich.prmcn.dynv6.net", "/api/socket.io/?EIO=4&transport=websocket", "immich-server:2283"),
+        ):
+            status, _, body = http_request(port, wire_host, path, "GET", ws_headers)
+            request_count += 1
+            try:
+                payload = json.loads(body)
+                service = payload.get("service")
+                headers = payload.get("headers", {})
+            except (json.JSONDecodeError, AttributeError):
+                service = None
+                headers = {}
+            if status != 200 or service != expected_service:
+                errors.append(f"websocket upgrade {wire_host}{path}: status={status} service={service!r} != {expected_service}")
+            if headers.get("upgrade", "").lower() != "websocket":
+                errors.append(f"websocket upgrade {wire_host}{path}: Upgrade header not forwarded")
+
+        # Authelia outage must fail closed (no application upstream request).
+        before = recorder.snapshot()
+        status, _, _ = http_request(port, "analytics.prmcn.dynv6.net", "/", "GET", {"X-Test-Auth": "error"})
+        request_count += 1
+        records = recorder.since(before)
+        if status not in (500, 502, 503):
+            errors.append(f"forward_auth outage: status {status} not a 5xx failure")
+        if any(r["service"] != "authelia:9091" for r in records):
+            errors.append("forward_auth outage: request reached application upstream instead of failing closed")
+
+        # Upstream connection failure must return 502, not fall back to another route.
+        before = recorder.snapshot()
+        status, _, _ = http_request(port, "platformer.prmcn.dynv6.net", "/", "GET", {"X-Test-Upstream": "abort"})
+        request_count += 1
+        records = recorder.since(before)
+        if status != 502:
+            errors.append(f"upstream outage: status {status} != 502")
+        if any(r["service"] == "authelia:9091" for r in records):
+            errors.append("upstream outage: unexpectedly called forward_auth")
 
         if errors:
             print("Caddy integration test FAILED:", file=sys.stderr)

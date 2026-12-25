@@ -45,5 +45,13 @@ https:// {
 	tls {
 		on_demand
 	}
-	reverse_proxy nohonu-backend:8080
+	# Caddy's host matcher does not strip a trailing dot; fail closed here
+	# instead of falling through to the multi-tenant nohonu backend.
+	@trailing_dot header_regexp Host `\.$`
+	handle @trailing_dot {
+		respond 421
+	}
+	handle {
+		reverse_proxy nohonu-backend:8080
+	}
 }

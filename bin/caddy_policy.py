@@ -173,11 +173,11 @@ def route_matcher_matches(route, path):
     return any(match_path_pattern(p, path) for p in matcher.get("path") or [])
 
 
-def scan_nested_matches(node, errors, path="route"):
+def scan_nested_matches(node, errors, path="route", allow_trailing_dot_guard=False):
     """Scan request-path route objects for unsupported matchers/path patterns."""
     if isinstance(node, list):
         for i, item in enumerate(node):
-            scan_nested_matches(item, errors, f"{path}[{i}]")
+            scan_nested_matches(item, errors, f"{path}[{i}]", allow_trailing_dot_guard)
         return
     if isinstance(node, dict):
         if isinstance(node.get("handler"), str):
@@ -192,26 +192,36 @@ def scan_nested_matches(node, errors, path="route"):
                 errors.append(f"{path}: unsupported nested match shape")
                 return
             matcher = match[0]
-            if set(matcher) != {"path"}:
-                errors.append(f"{path}: unsupported nested matcher keys {sorted(matcher)} (only path is modeled)")
+            if set(matcher) == {"header_regexp"} and allow_trailing_dot_guard:
+                header_re = matcher.get("header_regexp")
+                host_re = header_re.get("Host") if isinstance(header_re, dict) else None
+                if not isinstance(header_re, dict) or set(header_re) != {"Host"} or not isinstance(host_re, dict):
+                    errors.append(f"{path}: unsupported header_regexp guard shape")
+                    return
+                if host_re.get("pattern") != r"\.$":
+                    errors.append(f"{path}: trailing-dot guard must match Host regexp \\.$")
+                    return
+            elif set(matcher) != {"path"}:
+                errors.append(f"{path}: unsupported nested matcher keys {sorted(matcher)} (only path/trailing-dot guard are modeled)")
                 return
-            patterns = matcher.get("path")
-            if not isinstance(patterns, list) or not patterns or not all(isinstance(p, str) and p for p in patterns):
-                errors.append(f"{path}: invalid nested path matcher")
-                return
-            for pattern in patterns:
-                if pattern == "*":
-                    continue
-                if pattern.endswith("/*"):
-                    if "*" in pattern[:-2] or not pattern.startswith("/"):
+            else:
+                patterns = matcher.get("path")
+                if not isinstance(patterns, list) or not patterns or not all(isinstance(p, str) and p for p in patterns):
+                    errors.append(f"{path}: invalid nested path matcher")
+                    return
+                for pattern in patterns:
+                    if pattern == "*":
+                        continue
+                    if pattern.endswith("/*"):
+                        if "*" in pattern[:-2] or not pattern.startswith("/"):
+                            errors.append(f"{path}: unsupported path pattern {pattern!r}")
+                    elif "*" in pattern or not pattern.startswith("/"):
                         errors.append(f"{path}: unsupported path pattern {pattern!r}")
-                elif "*" in pattern or not pattern.startswith("/"):
-                    errors.append(f"{path}: unsupported path pattern {pattern!r}")
         for key in ("handle", "routes"):
             child = node.get(key)
             if isinstance(child, list):
                 for i, item in enumerate(child):
-                    scan_nested_matches(item, errors, f"{path}/{key}[{i}]")
+                    scan_nested_matches(item, errors, f"{path}/{key}[{i}]", allow_trailing_dot_guard)
 
 
 def collect_nested_path_patterns(node, patterns):
@@ -325,6 +335,44 @@ def generated_probe_paths(rules):
     return sorted(paths)
 
 
+def validate_trailing_dot_guard(route, expected_status, errors, host):
+    guards = []
+
+    def find(node):
+        if isinstance(node, list):
+            for item in node:
+                find(item)
+            return
+        if not isinstance(node, dict):
+            return
+        if node.get("handler") == "reverse_proxy":
+            return
+        if any(isinstance(m, dict) and "header_regexp" in m for m in node.get("match") or []):
+            guards.append(node)
+        for key in ("handle", "routes"):
+            if isinstance(node.get(key), list):
+                find(node[key])
+
+    find(route["raw"].get("handle") or [])
+    if not guards:
+        errors.append(f"{host}: missing trailing-dot reject guard")
+        return
+    for guard in guards:
+        handlers = list(walk_handlers(guard.get("handle") or []))
+        forbidden = [h.get("handler") for h in handlers if h.get("handler") in ("reverse_proxy", "file_server", "authentication")]
+        if forbidden:
+            errors.append(f"{host}: trailing-dot guard has unsafe handlers {forbidden}")
+        statuses = []
+        for handler in handlers:
+            if handler.get("handler") == "static_response":
+                try:
+                    statuses.append(int(handler.get("status_code")))
+                except (TypeError, ValueError):
+                    statuses.append(handler.get("status_code"))
+        if statuses != [expected_status]:
+            errors.append(f"{host}: trailing-dot guard statuses {statuses} != [{expected_status}]")
+
+
 def validate_paths(host, entry, route, server, auth_cfg, errors):
     """Validate path/method routing and auth inheritance for a proxy host."""
     prefix = f"{host}: "
@@ -333,7 +381,15 @@ def validate_paths(host, entry, route, server, auth_cfg, errors):
 
     # Scan all request routing matchers: unsupported method/header/expression
     # matchers must fail rather than be silently ignored.
-    scan_nested_matches(route["raw"].get("handle") or [], errors, f"{host} route")
+    reject_status = entry.get("reject_trailing_dot_status")
+    scan_nested_matches(
+        route["raw"].get("handle") or [],
+        errors,
+        f"{host} route",
+        allow_trailing_dot_guard=bool(reject_status),
+    )
+    if reject_status:
+        validate_trailing_dot_guard(route, reject_status, errors, host)
     compiled_patterns = set()
     collect_nested_path_patterns(route["raw"].get("handle") or [], compiled_patterns)
 
@@ -483,6 +539,12 @@ def validate_top_level(compiled, policy, errors):
                 errors.append(f"{host}: redirect target must be an https URL string")
             if not isinstance(entry.get("status"), int) or entry["status"] not in (301, 302, 307, 308):
                 errors.append(f"{host}: redirect status must be 301/302/307/308")
+        if "reject_trailing_dot_status" in entry:
+            if host != "*":
+                errors.append(f"{host}: reject_trailing_dot_status is only valid on the catch-all host '*'")
+            status = entry["reject_trailing_dot_status"]
+            if not isinstance(status, int) or not 400 <= status < 500:
+                errors.append(f"{host}: reject_trailing_dot_status must be a 4xx integer")
     return hosts, auth, policy.get("on_demand_tls_ask")
 
 
@@ -605,6 +667,8 @@ def validate_host(host, entry, route, server, writers, policy, auth_cfg, policy_
             if auth == "custom_domain_tls":
                 if host != "*":
                     errors.append(prefix + "custom_domain_tls policy is only valid for the catch-all host '*'")
+                if not entry.get("reject_trailing_dot_status"):
+                    errors.append(prefix + "custom_domain_tls policy must declare reject_trailing_dot_status")
         else:
             errors.append(prefix + f"proxy site has invalid auth mode {auth!r}")
 

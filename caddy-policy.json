@@ -204,7 +204,8 @@
     "*": {
       "kind": "proxy",
       "auth": "custom_domain_tls",
-      "upstreams": ["nohonu-backend:8080"]
+      "upstreams": ["nohonu-backend:8080"],
+      "reject_trailing_dot_status": 421
     }
   }
 }

@@ -126,13 +126,17 @@ a hand-written approximation.
       stub Authelia: assert status, redirects, upstream identity, copied
       headers, and access-log output. (`bin/caddy_integration_test.py`; runs in
       CI with the real `edge-caddy` image.)
-- [ ] Add an adversarial/property-based request corpus: encoded paths, double
-      slashes, dot segments, Host casing/trailing dot, spoofed `Remote-User`/
-      `X-Forwarded-*` headers, method variations, WebSocket upgrades, query
-      tricks.
-- [ ] Verify failure modes: Authelia unavailable fails closed; upstream
-      outage cannot expose alternate routes; redirect chains preserve or
-      intentionally avoid methods; auth cookie/session boundaries hold.
+- [x] Add a curated adversarial request corpus: encoded paths, double slashes,
+      dot segments, Host casing/trailing dot/port, spoofed identity headers,
+      method variations, WebSocket upgrades, query tricks.
+      (`bin/caddy_integration_test.py`)
+- [x] Find and fix trailing-dot Host fallthrough: custom-domain catch-all now
+      rejects trailing-dot Host with 421 instead of routing to
+      `nohonu-backend`; static policy checker models the guard.
+- [x] Verify failure modes: Authelia denial/outage fails closed; upstream
+      failure returns 502 without alternate routing; redirects preserve
+      method/path; session cookies reach Authelia. (Expanded failure cases can
+      still be added as the suite grows.)
 - [ ] Verify fail2ban/log contracts end-to-end: every login-bearing endpoint
       produces the exact log path/status/fields its filter expects, and
       ban/unban blocks both TCP and UDP/HTTP-3.
