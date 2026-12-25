@@ -1,0 +1,474 @@
+#!/usr/bin/env python3
+"""Run the compiled Caddy config against real Caddy + mock upstreams.
+
+This is the behavioral companion to bin/caddy_policy.py: it starts the real
+edge-caddy image with the compiled Caddy JSON (adapted from this repo), rewrites
+upstream dials to local mock HTTP servers, and verifies routing/auth/header
+outcomes for policy-derived host/path/method probes.
+
+Requires Docker and the edge-caddy image (IMAGE env or --image).
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import http.client
+import http.server
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+from caddy_policy import generated_probe_paths, match_path_pattern
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def docker(*args, **kwargs):
+    return subprocess.run(["docker", *args], text=True, capture_output=True, **kwargs)
+
+
+def free_port():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+class FileRecorder:
+    """Read mock request records written by the mock container."""
+
+    def __init__(self, path):
+        self.path = path
+
+    def _records(self):
+        if not self.path.exists():
+            return []
+        records = []
+        for line in self.path.read_text().splitlines():
+            try:
+                records.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+        return records
+
+    def snapshot(self):
+        return len(self._records())
+
+    def since(self, index):
+        return self._records()[index:]
+
+
+MOCK_SERVER = r'''
+import http.server
+import json
+import threading
+import time
+
+PORTS = json.load(open("/mock/ports.json"))
+LOG = "/mock/requests.log"
+lock = threading.Lock()
+
+
+def record(entry):
+    with lock:
+        with open(LOG, "a") as handle:
+            handle.write(json.dumps(entry) + "\n")
+
+
+def make_handler(service):
+    class Handler(http.server.BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, fmt, *args):
+            pass
+
+        def _handle(self):
+            headers = {k.lower(): v for k, v in self.headers.items()}
+            length = int(headers.get("content-length") or 0)
+            if length:
+                self.rfile.read(length)
+            record({
+                "service": service,
+                "method": self.command,
+                "path": self.path,
+                "headers": headers,
+            })
+            path_only = self.path.split("?", 1)[0]
+            if service == "authelia:9091" and path_only == "/api/authz/forward-auth":
+                if headers.get("x-test-auth", "").lower() == "deny":
+                    self.send(401, {"Content-Type": "application/json"}, b'{"status":"denied"}')
+                else:
+                    self.send(200, {
+                        "Content-Type": "application/json",
+                        "Remote-User": "auth-user",
+                        "Remote-Email": "auth@example.test",
+                        "Remote-Groups": "users,admins",
+                        "Remote-Name": "Auth User",
+                    }, b'{"ok":true}')
+                return
+            payload = json.dumps({
+                "service": service,
+                "method": self.command,
+                "path": self.path,
+                "headers": headers,
+            }).encode()
+            self.send(200, {"Content-Type": "application/json"}, payload)
+
+        def do_GET(self):
+            self._handle()
+
+        def do_POST(self):
+            self._handle()
+
+        def do_HEAD(self):
+            self._handle()
+
+        def do_OPTIONS(self):
+            self._handle()
+
+        def send(self, code, headers, body):
+            self.send_response(code)
+            for key, value in headers.items():
+                self.send_header(key, value)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            if self.command != "HEAD":
+                try:
+                    self.wfile.write(body)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+
+    return Handler
+
+
+servers = []
+for port, service in PORTS.items():
+    server = http.server.ThreadingHTTPServer(("0.0.0.0", int(port)), make_handler(service))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    servers.append(server)
+
+open("/mock/ready", "w").write("ready\n")
+while True:
+    time.sleep(3600)
+'''
+
+
+def collect_dials(node, dials):
+    if isinstance(node, dict):
+        if node.get("handler") == "reverse_proxy":
+            for upstream in node.get("upstreams", []):
+                if isinstance(upstream, dict) and upstream.get("dial"):
+                    dials.add(upstream["dial"])
+        for value in node.values():
+            collect_dials(value, dials)
+    elif isinstance(node, list):
+        for value in node:
+            collect_dials(value, dials)
+
+
+def rewrite_dials(node, mapping):
+    if isinstance(node, dict):
+        if node.get("handler") == "reverse_proxy":
+            for upstream in node.get("upstreams", []):
+                if isinstance(upstream, dict) and upstream.get("dial") in mapping:
+                    upstream["dial"] = mapping[upstream["dial"]]
+        for value in node.values():
+            rewrite_dials(value, mapping)
+    elif isinstance(node, list):
+        for value in node:
+            rewrite_dials(value, mapping)
+
+
+def make_test_config(compiled, dial_mapping):
+    config = copy.deepcopy(compiled)
+    apps = config.setdefault("apps", {})
+    apps.pop("tls", None)
+    servers = apps.get("http", {}).get("servers") or {}
+    if len(servers) != 1:
+        raise RuntimeError(f"expected one http server, found {len(servers)}")
+    server = next(iter(servers.values()))
+    server["listen"] = [":8080"]
+    server["automatic_https"] = {"disable": True}
+    server.pop("tls_connection_policies", None)
+    rewrite_dials(config, dial_mapping)
+    return config
+
+
+def http_request(port, host, path, method="GET", headers=None):
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
+    conn.putrequest(method, path, skip_host=True)
+    conn.putheader("Host", host)
+    conn.putheader("Connection", "close")
+    for key, value in (headers or {}).items():
+        conn.putheader(key, value)
+    if method in ("POST", "PUT", "PATCH"):
+        conn.putheader("Content-Length", "0")
+    conn.endheaders()
+    response = conn.getresponse()
+    body = response.read()
+    response_headers = {k.lower(): v for k, v in response.getheaders()}
+    status = response.status
+    conn.close()
+    return status, response_headers, body
+
+
+def expected_rule(rules, path):
+    for rule in rules:
+        patterns = rule.get("match") or []
+        if not patterns or any(match_path_pattern(p, path) for p in patterns):
+            return rule
+    return None
+
+
+def wait_ready(port, container, timeout=15.0):
+    deadline = time.time() + timeout
+    last_error = None
+    while time.time() < deadline:
+        try:
+            status, _, _ = http_request(port, "auth.prmcn.dynv6.net", "/")
+            if status == 200:
+                return
+            last_error = f"readiness status {status}"
+        except Exception as exc:  # noqa: BLE001
+            last_error = repr(exc)
+        inspect = docker("inspect", "-f", "{{.State.Running}}", container)
+        if inspect.returncode != 0 or inspect.stdout.strip() != "true":
+            logs = docker("logs", container)
+            raise RuntimeError(f"Caddy test container exited early:\n{logs.stdout}\n{logs.stderr}")
+        time.sleep(0.1)
+    logs = docker("logs", container)
+    raise RuntimeError(f"Caddy test container not ready after {timeout}s ({last_error}):\n{logs.stdout}\n{logs.stderr}")
+
+
+def run_suite(image, policy_path):
+    policy = json.loads(policy_path.read_text())
+    hosts = policy["hosts"]
+    errors = []
+
+    # Generate an ephemeral basic-auth hash if the caller did not provide one.
+    temp_files = []
+    auth_file = Path(os.environ.get("STATS_AUTH_FILE", "/etc/edge/stats-auth"))
+    if not auth_file.is_file() or auth_file.stat().st_size == 0:
+        hashed = docker("run", "--rm", image, "caddy", "hash-password", "--plaintext", "integration-test")
+        if hashed.returncode != 0:
+            raise RuntimeError(f"failed to hash test password:\n{hashed.stdout}\n{hashed.stderr}")
+        auth_file = Path(tempfile.NamedTemporaryFile("w", delete=False).name)
+        auth_file.write(hashed.stdout.strip() + "\n")
+        temp_files.append(auth_file)
+
+    log_dir = Path(tempfile.mkdtemp(prefix="caddy-policy-logs-"))
+    os.chmod(log_dir, 0o777)
+    config_file = Path(tempfile.NamedTemporaryFile("w", suffix=".json", delete=False).name)
+    temp_files.append(config_file)
+
+    adapt = docker(
+        "run", "--rm",
+        "-v", f"{auth_file}:/etc/edge/stats-auth:ro",
+        "-v", f"{ROOT / 'Caddyfile'}:/etc/caddy/Caddyfile:ro",
+        "-v", f"{ROOT / 'sites'}:/etc/caddy/sites:ro",
+        "-v", f"{ROOT / 'snippets'}:/etc/caddy/snippets:ro",
+        image,
+        "caddy", "adapt", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile",
+    )
+    if adapt.returncode != 0:
+        raise RuntimeError(f"caddy adapt failed:\n{adapt.stdout}\n{adapt.stderr}")
+    compiled = json.loads(adapt.stdout)
+
+    dials = set()
+    collect_dials(compiled, dials)
+    sorted_dials = sorted(dials)
+    mock_ports = {dial: 18000 + i for i, dial in enumerate(sorted_dials)}
+    dial_mapping = {dial: f"mock:{port}" for dial, port in mock_ports.items()}
+    config_file.write_text(json.dumps(make_test_config(compiled, dial_mapping)))
+
+    workdir = Path(tempfile.mkdtemp(prefix="caddy-policy-mock-"))
+    os.chmod(workdir, 0o777)
+    (workdir / "mock_server.py").write_text(MOCK_SERVER)
+    (workdir / "ports.json").write_text(json.dumps({str(port): dial for dial, port in mock_ports.items()}))
+    (workdir / "requests.log").write_text("")
+    recorder = FileRecorder(workdir / "requests.log")
+
+    network = f"caddy-policy-net-{os.getpid()}"
+    mock_container = f"caddy-policy-mock-{os.getpid()}"
+    mock_image = os.environ.get("MOCK_IMAGE", "python:3.12-alpine")
+    container = f"caddy-policy-test-{os.getpid()}"
+    port = free_port()
+    try:
+        created = docker("network", "create", network)
+        if created.returncode != 0:
+            raise RuntimeError(f"failed to create test network:\n{created.stdout}\n{created.stderr}")
+        mock = docker(
+            "run", "-d", "--name", mock_container,
+            "--network", network, "--network-alias", "mock",
+            "-v", f"{workdir}:/mock",
+            mock_image, "python", "/mock/mock_server.py",
+        )
+        if mock.returncode != 0:
+            raise RuntimeError(f"failed to start mock upstreams:\n{mock.stdout}\n{mock.stderr}")
+        deadline = time.time() + 20
+        while not (workdir / "ready").exists():
+            inspect = docker("inspect", "-f", "{{.State.Running}}", mock_container)
+            if inspect.returncode != 0 or inspect.stdout.strip() != "true":
+                logs = docker("logs", mock_container)
+                raise RuntimeError(f"mock container exited early:\n{logs.stdout}\n{logs.stderr}")
+            if time.time() > deadline:
+                logs = docker("logs", mock_container)
+                raise RuntimeError(f"mock container not ready:\n{logs.stdout}\n{logs.stderr}")
+            time.sleep(0.1)
+
+        started = docker(
+            "run", "-d", "--name", container,
+            "--network", network,
+            "-p", f"127.0.0.1:{port}:8080",
+            "-v", f"{config_file}:/etc/caddy/test.json:ro",
+            "-v", f"{auth_file}:/etc/edge/stats-auth:ro",
+            "-v", f"{log_dir}:/var/log/caddy",
+            image,
+            "caddy", "run", "--config", "/etc/caddy/test.json",
+        )
+        if started.returncode != 0:
+            raise RuntimeError(f"failed to start Caddy test container:\n{started.stdout}\n{started.stderr}")
+        wait_ready(port, container)
+
+        request_count = 0
+        auth_path = "/api/authz/forward-auth"
+        for host, entry in sorted(hosts.items()):
+            wire_host = "policy-probe.invalid" if host == "*" else host.replace("*", "policy-probe", 1)
+            kind = entry["kind"]
+            prefix = f"{host}: "
+
+            if kind == "redirect":
+                for method in ("GET", "POST"):
+                    path = "/some/path?x=1"
+                    status, headers, _ = http_request(port, wire_host, path, method)
+                    request_count += 1
+                    expected_location = entry["target"] + path
+                    if status != entry["status"]:
+                        errors.append(prefix + f"{method} {path}: status {status} != {entry['status']}")
+                    if headers.get("location") != expected_location:
+                        errors.append(prefix + f"{method} {path}: location {headers.get('location')!r} != {expected_location!r}")
+                continue
+
+            if kind == "static":
+                before = recorder.snapshot()
+                status, _, _ = http_request(port, wire_host, "/", "GET")
+                request_count += 1
+                if status != 401:
+                    errors.append(prefix + f"unauthenticated static request status {status} != 401")
+                if recorder.since(before):
+                    errors.append(prefix + "static/basic-auth request reached an upstream unexpectedly")
+                continue
+
+            # Proxy host: exercise every declared path rule boundary x method.
+            rules = entry.get("paths") or [{"upstreams": entry.get("upstreams", [])}]
+            methods = ("GET", "POST")
+            for path in generated_probe_paths(rules):
+                rule = expected_rule(rules, path)
+                if rule is None or not rule.get("upstreams"):
+                    errors.append(prefix + f"no expected upstream rule for {path!r}")
+                    continue
+                expected_upstreams = list(rule["upstreams"])
+                for method in methods:
+                    before = recorder.snapshot()
+                    spoof = {
+                        "Remote-User": "attacker",
+                        "Remote-Groups": "attacker-group",
+                        "Remote-Email": "attacker@example.test",
+                        "Remote-Name": "Attacker",
+                        "X-Test-Auth": "allow",
+                    }
+                    status, _, body = http_request(port, wire_host, path, method, spoof)
+                    request_count += 1
+                    records = recorder.since(before)
+                    if status != 200:
+                        errors.append(prefix + f"{method} {path}: status {status} != 200")
+                        continue
+                    try:
+                        payload = json.loads(body)
+                    except json.JSONDecodeError:
+                        errors.append(prefix + f"{method} {path}: non-JSON upstream response {body[:120]!r}")
+                        continue
+                    actual_service = payload.get("service")
+                    if actual_service not in expected_upstreams:
+                        errors.append(prefix + f"{method} {path}: upstream {actual_service!r} not in expected {expected_upstreams}")
+                    auth_hits = [r for r in records if r["service"] == "authelia:9091" and r["path"].split("?", 1)[0] == auth_path]
+                    auth_mode = entry.get("auth")
+                    if auth_mode == "authelia":
+                        if len(auth_hits) != 1:
+                            errors.append(prefix + f"{method} {path}: expected 1 forward_auth call, got {len(auth_hits)}")
+                        else:
+                            auth_headers = auth_hits[0]["headers"]
+                            if auth_headers.get("x-forwarded-method") != method:
+                                errors.append(prefix + f"{method} {path}: X-Forwarded-Method {auth_headers.get('x-forwarded-method')!r} != {method!r}")
+                            if auth_headers.get("x-forwarded-uri") != path:
+                                errors.append(prefix + f"{method} {path}: X-Forwarded-Uri {auth_headers.get('x-forwarded-uri')!r} != {path!r}")
+                        forwarded = payload.get("headers", {})
+                        expected_remote = {
+                            "remote-user": "auth-user",
+                            "remote-email": "auth@example.test",
+                            "remote-groups": "users,admins",
+                            "remote-name": "Auth User",
+                        }
+                        for key, value in expected_remote.items():
+                            if forwarded.get(key) != value:
+                                errors.append(prefix + f"{method} {path}: upstream {key} {forwarded.get(key)!r} != {value!r}")
+                        for key in ("remote-user", "remote-email", "remote-groups", "remote-name"):
+                            normalized = "remote-user" if key == "remote-user" else key
+                            if forwarded.get(normalized) in ("attacker", "attacker-group", "attacker@example.test", "Attacker"):
+                                errors.append(prefix + f"{method} {path}: spoofed {key} leaked to upstream")
+                    else:
+                        if auth_hits:
+                            errors.append(prefix + f"{method} {path}: non-authelia route called forward_auth")
+
+        # Authelia denial must not reach the upstream.
+        deny_host = "analytics.prmcn.dynv6.net"
+        before = recorder.snapshot()
+        status, _, _ = http_request(port, deny_host, "/", "GET", {"X-Test-Auth": "deny"})
+        request_count += 1
+        records = recorder.since(before)
+        if status != 401:
+            errors.append(f"forward_auth deny: status {status} != 401")
+        if any(r["service"] != "authelia:9091" for r in records):
+            errors.append("forward_auth deny: request reached application upstream instead of failing closed")
+        deny_auth_hits = [r for r in records if r["service"] == "authelia:9091" and r["path"].split("?", 1)[0] == auth_path]
+        if len(deny_auth_hits) != 1:
+            errors.append(f"forward_auth deny: expected 1 auth call, got {len(deny_auth_hits)}")
+
+        if errors:
+            print("Caddy integration test FAILED:", file=sys.stderr)
+            for err in errors:
+                print(f"  - {err}", file=sys.stderr)
+            return 1
+        print(f"Caddy integration OK: {len(hosts)} hosts, {request_count} requests, "
+              f"{len(dials)} mock upstreams, routing/auth/header spoof checks passed")
+        return 0
+    finally:
+        docker("rm", "-f", container)
+        docker("rm", "-f", mock_container)
+        docker("network", "rm", network)
+        shutil.rmtree(workdir, ignore_errors=True)
+        shutil.rmtree(log_dir, ignore_errors=True)
+        for path in temp_files:
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--image", default=os.environ.get("IMAGE", "edge-caddy"))
+    parser.add_argument("--policy", default=str(ROOT / "caddy-policy.json"))
+    args = parser.parse_args()
+    return run_suite(args.image, Path(args.policy))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

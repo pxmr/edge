@@ -122,9 +122,10 @@ a hand-written approximation.
 - [ ] Add Z3 symbolic checks for path-set properties: protected paths cover
       everything except explicit bypasses; bypass sets are disjoint from
       protected sets; redirects target only allowed canonical hosts.
-- [ ] Add a real-Caddy conformance suite in Docker with mock upstreams and a
+- [x] Add a real-Caddy conformance suite in Docker with mock upstreams and a
       stub Authelia: assert status, redirects, upstream identity, copied
-      headers, and access-log output.
+      headers, and access-log output. (`bin/caddy_integration_test.py`; runs in
+      CI with the real `edge-caddy` image.)
 - [ ] Add an adversarial/property-based request corpus: encoded paths, double
       slashes, dot segments, Host casing/trailing dot, spoofed `Remote-User`/
       `X-Forwarded-*` headers, method variations, WebSocket upgrades, query

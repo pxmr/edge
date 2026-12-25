@@ -40,3 +40,4 @@ jobs:
           done
           docker run --rm edge-caddy caddy hash-password --plaintext ci > /tmp/stats-auth
           STATS_AUTH_FILE=/tmp/stats-auth bin/validate.sh
+          IMAGE=edge-caddy STATS_AUTH_FILE=/tmp/stats-auth python3 bin/caddy_integration_test.py
