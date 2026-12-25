@@ -20,8 +20,7 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
       `opencode`) with 308 redirects from the old `photos`, `drive`, `ns`,
       `status`, `oc` names.
 - [x] Private-stack migration from the old VPS complete (Immich, Seafile,
-      netdata, uptime-kuma); `photos.petermichon.fr` kept as direct Immich
-      alias for existing app profiles.
+      netdata, uptime-kuma).
 - [x] Fail2ban login rate limits for Immich and Seafile (10 failures / 10 min,
       1 h ban), sharing the forward-chain nftables action pattern.
 - [x] Edge updated and rebooted 2026-12-17 (kernel 6.12.122, Docker 29.10.2,

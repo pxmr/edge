@@ -57,12 +57,10 @@ and hand-installed copies of the systemd units.
 | `uptime-kuma.prmcn.dynv6.net` | `uptime-kuma:3001`, Authelia forward_auth (`noindex`)          |
 | `opencode.prmcn.dynv6.net` | `172.20.0.1:4096` — host process, agent Basic auth ([docs](docs/opencode.md)) |
 | `platformer.prmcn.dynv6.net` | `platformer-web:80` (static game, `noindex`)                   |
-| `photos.petermichon.fr` | `immich-server:2283`, Immich's own auth (legacy direct alias, `noindex`) |
 | `karakeep.prmcn.dynv6.net` | `karakeep:3000`, Karakeep's own auth (`noindex`) |
 
 Legacy hostnames under `prmcn.dynv6.net` (`photos`, `drive`, `ns`, `status`,
-`kuma`, `oc`) redirect to the canonical hosts above. `photos.petermichon.fr`
-remains a direct Immich alias for existing app profiles.
+`kuma`, `oc`) redirect to the canonical hosts above.
 
 Which hostname belongs to which tenant is decided by the nohonu backend from
 the `Host` header. The proxy only maps names to services.
