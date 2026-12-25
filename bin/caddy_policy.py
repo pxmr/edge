@@ -39,6 +39,9 @@ def extract_forward_auth_details(handler):
     """Extract the request/copy headers compiled for a forward_auth handler."""
     request_headers = (handler.get("headers") or {}).get("request") or {}
     request_sets = request_headers.get("set") or {}
+    request_deletes = sorted(
+        header for header in (request_headers.get("delete") or []) if isinstance(header, str)
+    )
     copy_sets = {}
     copy_deletes = set()
     for node in walk_handlers(handler.get("handle_response")):
@@ -52,6 +55,7 @@ def extract_forward_auth_details(handler):
             copy_sets[header] = list(values) if isinstance(values, list) else [values]
     return {
         "request_sets": sorted(request_sets),
+        "request_deletes": request_deletes,
         "copy_sets": copy_sets,
         "copy_deletes": sorted(copy_deletes),
     }
@@ -676,6 +680,7 @@ def validate_host(host, entry, route, server, writers, policy, auth_cfg, policy_
             if not route["forward_auth"]:
                 errors.append(prefix + "authelia site has no forward_auth handler")
             expected_request_headers = set(auth_cfg.get("forward_request_headers") or [])
+            expected_strip_headers = set(auth_cfg.get("strip_request_headers") or [])
             expected_copy_headers = set(auth_cfg.get("copy_headers") or [])
             for fwd in route["forward_auth"]:
                 if fwd["upstreams"] != [expected_auth_upstream]:
@@ -684,6 +689,8 @@ def validate_host(host, entry, route, server, writers, policy, auth_cfg, policy_
                     errors.append(prefix + "forward_auth handler has no handle_response (auth bypass risk)")
                 if set(fwd["request_sets"]) != expected_request_headers:
                     errors.append(prefix + f"forward_auth request headers {fwd['request_sets']} != expected {sorted(expected_request_headers)}")
+                if set(fwd["request_deletes"]) != expected_strip_headers:
+                    errors.append(prefix + f"forward_auth stripped request headers {fwd['request_deletes']} != expected {sorted(expected_strip_headers)}")
                 actual_copy = set(fwd["copy_sets"])
                 if actual_copy != expected_copy_headers:
                     errors.append(prefix + f"forward_auth copied headers {sorted(actual_copy)} != expected {sorted(expected_copy_headers)}")

@@ -551,6 +551,24 @@ def run_suite(image, policy_path):
         if status != 200 or len(auth_hits) != 1 or "authelia_session=test-session" not in auth_hits[0]["headers"].get("cookie", ""):
             errors.append("forward_auth did not forward the session cookie to Authelia")
 
+        # An app Authorization header (e.g. PocketBase/Beszel token) must not be
+        # sent to Authelia: it would be rejected as bad Basic auth with a
+        # browser-native 401 challenge. The app upstream must still receive it.
+        before = recorder.snapshot()
+        status, _, body = http_request(port, "beszel.prmcn.dynv6.net", "/api/test", "GET", {
+            "Authorization": "app-token-123",
+        })
+        request_count += 1
+        records = recorder.since(before)
+        auth_hits = [r for r in records if r["service"] == "authelia:9091" and r["path"].split("?", 1)[0] == auth_path]
+        app_hits = [r for r in records if r["service"] != "authelia:9091"]
+        if status != 200 or len(auth_hits) != 1 or len(app_hits) != 1:
+            errors.append("Authorization probe: expected one forward_auth call and one app upstream call")
+        elif "authorization" in auth_hits[0]["headers"]:
+            errors.append("Authorization probe: forward_auth forwarded the app Authorization header to Authelia")
+        elif app_hits[0]["headers"].get("authorization") != "app-token-123":
+            errors.append("Authorization probe: app upstream did not receive the original Authorization header")
+
         # Query strings must not affect path routing.
         query_cases = [
             ("unrom.com", "/api?x=1", "unrom-api:3000"),

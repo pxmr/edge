@@ -6,6 +6,9 @@
       "X-Forwarded-Method",
       "X-Forwarded-Uri"
     ],
+    "strip_request_headers": [
+      "Authorization"
+    ],
     "copy_headers": [
       "Remote-Email",
       "Remote-Groups",

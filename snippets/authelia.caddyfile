@@ -6,6 +6,12 @@
 (auth_gate) {
 	forward_auth authelia:9091 {
 		uri /api/authz/forward-auth
+		# Apps such as PocketBase/Beszel send their own Authorization header.
+		# Do not forward it to Authelia, which would treat an unrecognized
+		# non-Basic value as a failed Basic auth attempt and reply 401 with a
+		# browser-native HTML login prompt. The original header still reaches
+		# the upstream app.
+		header_up -Authorization
 		copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
 	}
 }
