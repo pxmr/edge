@@ -1,0 +1,54 @@
+# doku — read-only Docker disk usage dashboard, Authelia-gated at
+# doku.prmcn.dynv6.net.
+#
+# Private observability stack on its own default network (doku_default); only
+# the edge proxy joins it. Deployed manually from this repository checkout:
+#   cd /srv/edge/stacks/doku && docker compose up -d --wait
+# Live host pieces:
+#   mounts: /:/hostroot:ro, /var/run/docker.sock:ro
+#   state:  scan results/DB live in tmpfs; no persistent volume
+name: doku
+
+services:
+  doku:
+    image: amerkurev/doku@sha256:aceb961a774399de18429c60bd99e4b808c6b71024024170f49d90d34d3d1e4b
+    container_name: doku
+    restart: unless-stopped
+    environment:
+      SCAN_INTERVAL: "60"
+      SCAN_LOGFILE_INTERVAL: "300"
+      SCAN_BINDMOUNTS_INTERVAL: "3600"
+      SCAN_OVERLAY2_INTERVAL: "86400"
+    volumes:
+      - /:/hostroot:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    # The root filesystem is read-only; the scan cache and supervisor socket
+    # live in tmpfs. Host mounts are read-only: Doku never modifies the host.
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run
+      - /usr/src/app/db
+    cap_drop:
+      - ALL
+    # Root inside the container needs DAC_OVERRIDE to read root-owned Docker
+    # logs and volume directories through the read-only host root mount.
+    cap_add:
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9090/site/', timeout=5)"
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s

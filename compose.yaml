@@ -79,6 +79,8 @@ services:
       authelia_default:
       netdata_default:
       kuma_default:
+      doku_default:
+      beszel_default:
       seafile_default:
       immich_default:
     restart: unless-stopped
@@ -174,6 +176,14 @@ networks:
   kuma_default:
     external: true
     name: kuma_default
+  # doku's default network: only the proxy joins it.
+  doku_default:
+    external: true
+    name: doku_default
+  # beszel's default network: only the proxy joins it.
+  beszel_default:
+    external: true
+    name: beszel_default
   # seafile's default network: only the proxy joins it.
   seafile_default:
     external: true

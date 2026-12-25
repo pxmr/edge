@@ -1,0 +1,96 @@
+# beszel — lightweight server monitoring, Authelia-gated at
+# beszel.prmcn.dynv6.net.
+#
+# Private stateful stack on its own default network (beszel_default); only the
+# edge proxy joins it. Deployed manually from this repository checkout.
+# Live host pieces:
+#   volumes: beszel_data (hub), beszel_agent_data, beszel_socket (shared unix socket)
+#   secret:  /etc/edge/beszel-agent.env (KEY from the hub Add System dialog)
+#
+# The hub starts by default. The agent is behind the `agent` profile so the
+# hub can be brought up and the one-time admin/system setup completed first:
+#   docker compose --profile agent up -d --wait
+name: beszel
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  beszel:
+    image: henrygd/beszel@sha256:b0be90bd4aee2993fde763032a5098ce4386fba43cfe5031ec017b8d9e8c97a2
+    container_name: beszel
+    restart: unless-stopped
+    environment:
+      APP_URL: https://beszel.prmcn.dynv6.net
+    volumes:
+      - data:/beszel_data
+      - socket:/beszel_socket
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    healthcheck:
+      test:
+        - CMD
+        - /beszel
+        - health
+        - --url
+        - http://127.0.0.1:8090
+      interval: 120s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  beszel-agent:
+    image: henrygd/beszel-agent@sha256:343254226ae57a5cc6f8c23c755b1464730aba2abc7043116a2e222711ec6e1a
+    container_name: beszel-agent
+    restart: unless-stopped
+    profiles:
+      - agent
+    # The agent needs KEY (the hub's public key) for the local unix socket.
+    # Copy it from the hub Add System dialog into this mode-600 file:
+    #   KEY='ssh-ed25519 AAAA...'
+    env_file:
+      - path: /etc/edge/beszel-agent.env
+        required: false
+    environment:
+      LISTEN: /beszel_socket/beszel.sock
+      # Measure the host root and /boot through read-only mounts below instead
+      # of the container's overlay filesystem.
+      FILESYSTEM: /extra-filesystems/root
+    volumes:
+      - agent-data:/var/lib/beszel-agent
+      - socket:/beszel_socket
+      # No container holds a writable Docker socket; stats are read-only.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /:/extra-filesystems/root:ro
+      - /boot:/extra-filesystems/boot:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    healthcheck:
+      test:
+        - CMD
+        - /agent
+        - health
+      interval: 120s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  data:
+    name: beszel_data
+  agent-data:
+    name: beszel_agent_data
+  socket:
+    name: beszel_socket

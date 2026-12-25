@@ -1,0 +1,7 @@
+# Generated from caddy-policy.json by bin/caddy_render.py; do not edit.
+# beszel.prmcn.dynv6.net: proxy, auth=authelia
+beszel.prmcn.dynv6.net {
+	header X-Robots-Tag "noindex, nofollow"
+	import auth_gate
+	reverse_proxy beszel:8090
+}

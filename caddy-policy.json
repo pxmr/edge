@@ -191,6 +191,26 @@
         "X-Robots-Tag": "noindex, nofollow"
       }
     },
+    "doku.prmcn.dynv6.net": {
+      "kind": "proxy",
+      "auth": "authelia",
+      "upstreams": [
+        "doku:9090"
+      ],
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow"
+      }
+    },
+    "beszel.prmcn.dynv6.net": {
+      "kind": "proxy",
+      "auth": "authelia",
+      "upstreams": [
+        "beszel:8090"
+      ],
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow"
+      }
+    },
     "seafile.prmcn.dynv6.net": {
       "kind": "proxy",
       "auth": "app_auth",
@@ -466,6 +486,12 @@
     ],
     "auth": [
       "auth.prmcn.dynv6.net"
+    ],
+    "beszel": [
+      "beszel.prmcn.dynv6.net"
+    ],
+    "doku": [
+      "doku.prmcn.dynv6.net"
     ],
     "hardvoxel": [
       "hardvoxel.com",
