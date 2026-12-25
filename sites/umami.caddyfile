@@ -1,4 +1,5 @@
-# umami — self-hosted analytics (separate stack in /srv/umami).
+# Generated from caddy-policy.json by bin/caddy_render.py; do not edit.
+# stats.unrom.com: proxy, auth=public
 stats.unrom.com {
 	encode zstd gzip
 	import security_headers

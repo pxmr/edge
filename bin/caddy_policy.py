@@ -224,8 +224,23 @@ def scan_nested_matches(node, errors, path="route", allow_trailing_dot_guard=Fal
                     scan_nested_matches(item, errors, f"{path}/{key}[{i}]", allow_trailing_dot_guard)
 
 
+ROUTING_HANDLERS = {"reverse_proxy", "file_server", "static_response", "redir", "subroute", "authentication"}
+
+
+def route_can_route(route):
+    """Return True if a matched route object can select a response upstream.
+
+    Header/encode-only routes (for example a path-scoped Cache-Control header)
+    are not part of the request routing partition.
+    """
+    for handler in route.get("handle") or []:
+        if isinstance(handler, dict) and handler.get("handler") in ROUTING_HANDLERS:
+            return True
+    return False
+
+
 def collect_nested_path_patterns(node, patterns):
-    """Collect path matcher patterns from request-path route objects."""
+    """Collect path matcher patterns from routing route objects."""
     if isinstance(node, list):
         for item in node:
             collect_nested_path_patterns(item, patterns)
@@ -233,7 +248,7 @@ def collect_nested_path_patterns(node, patterns):
     if isinstance(node, dict):
         if isinstance(node.get("handler"), str) and node.get("handler") == "reverse_proxy":
             return
-        if "match" in node:
+        if "match" in node and route_can_route(node):
             for matcher in node.get("match") or []:
                 if isinstance(matcher, dict) and "path" in matcher:
                     patterns.update(matcher["path"])

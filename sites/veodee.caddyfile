@@ -1,4 +1,5 @@
-# veodee — see https://github.com/pxmr/veodee
+# Generated from caddy-policy.json by bin/caddy_render.py; do not edit.
+# veodee.com: proxy, auth=public
 veodee.com {
 	encode zstd gzip
 	import security_headers
@@ -6,6 +7,7 @@ veodee.com {
 	reverse_proxy veodee:80
 }
 
+# www.veodee.com: redirect
 www.veodee.com {
 	import security_headers
 	redir https://veodee.com{uri} permanent

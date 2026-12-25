@@ -144,9 +144,10 @@ a hand-written approximation.
       cases), and jail log paths/actions match the compiled config.
       (`bin/caddy_integration_test.py`; ban/unban runtime was verified on the
       host.)
-- [ ] Make route/auth policy declarative (manifest) and generate Caddy config
-      plus tests from it to eliminate drift, if the extraction model remains
-      stable enough.
+- [x] Make route/auth policy declarative: `caddy-policy.json` is the source of
+      truth and `bin/caddy_render.py` generates `sites/*.caddyfile`;
+      `bin/validate.sh` runs `caddy_render.py --check` so hand edits or stale
+      generated config fail CI/deploy. Tests/probes are policy-derived.
 - [x] Add live config drift monitoring: compare running Caddy admin config
       with compiled repo config + policy (`bin/caddy_drift_check.py`, wired into
       `edge-monitor.timer`).

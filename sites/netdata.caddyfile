@@ -1,11 +1,12 @@
-# netdata — host metrics, Authelia-gated, never indexed.
+# Generated from caddy-policy.json by bin/caddy_render.py; do not edit.
+# netdata.prmcn.dynv6.net: proxy, auth=authelia
 netdata.prmcn.dynv6.net {
-	import auth_gate
 	header X-Robots-Tag "noindex, nofollow"
+	import auth_gate
 	reverse_proxy netdata:19999
 }
 
-# legacy hostname -> canonical
+# ns.prmcn.dynv6.net: redirect
 ns.prmcn.dynv6.net {
 	redir https://netdata.prmcn.dynv6.net{uri} 308
 }

@@ -1,10 +1,5 @@
-# nohonu — see https://github.com/pxmr/nohonu
-#
-# All nohonu hostnames resolve to the same app: the platform UI/API at the
-# apex, and user sites on subdomains and custom domains. Which tenant a name
-# belongs to is decided by the backend from the Host header — the proxy only
-# maps the name to a service.
-
+# Generated from caddy-policy.json by bin/caddy_render.py; do not edit.
+# nohonu.com: proxy, auth=public
 nohonu.com {
 	encode zstd gzip
 	import security_headers
@@ -17,12 +12,13 @@ nohonu.com {
 	}
 }
 
+# www.nohonu.com: redirect
 www.nohonu.com {
 	import security_headers
 	redir https://nohonu.com{uri} permanent
 }
 
-# User subdomains: one wildcard certificate via DNS-01 (OVH).
+# *.nohonu.com: proxy, auth=public
 *.nohonu.com {
 	encode zstd gzip
 	import security_headers
@@ -37,16 +33,13 @@ www.nohonu.com {
 	reverse_proxy nohonu-backend:8080
 }
 
-# Custom domains: on-demand certificates, gated by the backend's ownership
-# check (see on_demand_tls in ../Caddyfile).
+# *: proxy, auth=custom_domain_tls
 https:// {
 	encode zstd gzip
 	import customer_headers
 	tls {
 		on_demand
 	}
-	# Caddy's host matcher does not strip a trailing dot; fail closed here
-	# instead of falling through to the multi-tenant nohonu backend.
 	@trailing_dot header_regexp Host `\.$`
 	handle @trailing_dot {
 		respond 421

@@ -1,7 +1,5 @@
-# platformer — see https://github.com/pxmr/platformer
-#
-# A static game container on the edge network. No API, no auth: it is public by
-# design, but unlisted, so it must not turn up in search results.
+# Generated from caddy-policy.json by bin/caddy_render.py; do not edit.
+# platformer.prmcn.dynv6.net: proxy, auth=public
 platformer.prmcn.dynv6.net {
 	encode zstd gzip
 	import security_headers

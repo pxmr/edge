@@ -1,25 +1,15 @@
-# opencode — the coding agent running on this host, reached over TLS only.
-#
-# Deliberate exception to "reverse_proxy the service name": the agent is a
-# host process under systemd, not a container on `edge`, so the upstream is the
-# edge bridge gateway. ufw allows only the proxy's static edge address
-# (172.20.0.250) -> 4096, so this vhost is the only path in. See
-# docs/opencode.md.
-#
-# No basic_auth here on purpose: it consumes the Authorization header, and the
-# agent needs it for its own Basic auth. The agent's password is the gate.
-
+# Generated from caddy-policy.json by bin/caddy_render.py; do not edit.
+# opencode.prmcn.dynv6.net: proxy, auth=app_auth
 opencode.prmcn.dynv6.net {
 	encode zstd gzip
 	import security_headers
 	import logging opencode
 	reverse_proxy 172.20.0.1:4096 {
-		# Keep SSE/streaming responses unbuffered for the mobile app.
 		flush_interval -1
 	}
 }
 
-# legacy hostname -> canonical
+# oc.prmcn.dynv6.net: redirect
 oc.prmcn.dynv6.net {
 	redir https://opencode.prmcn.dynv6.net{uri} 308
 }

@@ -2,112 +2,244 @@
   "authelia": {
     "upstream": "authelia:9091",
     "forward_auth_uri": "/api/authz/forward-auth",
-    "forward_request_headers": ["X-Forwarded-Method", "X-Forwarded-Uri"],
-    "copy_headers": ["Remote-Email", "Remote-Groups", "Remote-Name", "Remote-User"]
+    "forward_request_headers": [
+      "X-Forwarded-Method",
+      "X-Forwarded-Uri"
+    ],
+    "copy_headers": [
+      "Remote-Email",
+      "Remote-Groups",
+      "Remote-Name",
+      "Remote-User"
+    ]
   },
   "on_demand_tls_ask": "http://nohonu-backend:8080/check-custom-domain",
   "public_ip": "54.37.84.33",
   "external_probes": {
     "auth.prmcn.dynv6.net": [
-      {"path": "/", "status": 200, "headers_contains": {"x-robots-tag": "noindex"}}
+      {
+        "path": "/",
+        "status": 200,
+        "headers_contains": {
+          "x-robots-tag": "noindex"
+        }
+      }
     ],
     "immich.prmcn.dynv6.net": [
-      {"path": "/api/server/ping", "status": 200, "json_equals": {"res": "pong"}, "headers_contains": {"x-robots-tag": "noindex"}}
+      {
+        "path": "/api/server/ping",
+        "status": 200,
+        "json_equals": {
+          "res": "pong"
+        },
+        "headers_contains": {
+          "x-robots-tag": "noindex"
+        }
+      }
     ],
     "seafile.prmcn.dynv6.net": [
-      {"path": "/", "status": 302, "location_prefix": "/accounts/login/", "headers_contains": {"x-robots-tag": "noindex"}}
+      {
+        "path": "/",
+        "status": 302,
+        "location_prefix": "/accounts/login/",
+        "headers_contains": {
+          "x-robots-tag": "noindex"
+        }
+      }
     ],
     "opencode.prmcn.dynv6.net": [
-      {"path": "/", "status": 200},
-      {"path": "/api/info", "status": 401}
+      {
+        "path": "/",
+        "status": 200
+      },
+      {
+        "path": "/api/info",
+        "status": 401
+      }
     ],
     "karakeep.prmcn.dynv6.net": [
-      {"path": "/api/health", "status": 200, "headers_contains": {"x-robots-tag": "noindex"}}
+      {
+        "path": "/api/health",
+        "status": 200,
+        "headers_contains": {
+          "x-robots-tag": "noindex"
+        }
+      }
     ],
     "platformer.prmcn.dynv6.net": [
-      {"path": "/", "status": 200, "headers_contains": {"x-robots-tag": "noindex"}}
+      {
+        "path": "/",
+        "status": 200,
+        "headers_contains": {
+          "x-robots-tag": "noindex"
+        }
+      }
     ],
     "stats.unrom.com": [
-      {"path": "/api/heartbeat", "status": 200, "json_equals": {"ok": true}, "headers_contains": {"x-robots-tag": "noindex"}}
+      {
+        "path": "/api/heartbeat",
+        "status": 200,
+        "json_equals": {
+          "ok": true
+        },
+        "headers_contains": {
+          "x-robots-tag": "noindex"
+        }
+      }
     ],
     "nohonu.com": [
-      {"path": "/api/health", "status": 200}
+      {
+        "path": "/api/health",
+        "status": 200
+      }
     ],
     "unrom.com": [
-      {"path": "/api/health", "status": 200}
+      {
+        "path": "/api/health",
+        "status": 200
+      }
     ],
     "hardvoxel.com": [
-      {"path": "/docs", "status": 200, "headers_contains": {"x-robots-tag": "noindex"}}
+      {
+        "path": "/docs",
+        "status": 200,
+        "headers_contains": {
+          "x-robots-tag": "noindex"
+        }
+      }
     ],
     "namecada.com": [
-      {"path": "/", "status": 200}
+      {
+        "path": "/",
+        "status": 200
+      }
     ],
     "veodee.com": [
-      {"path": "/", "status": 200}
+      {
+        "path": "/",
+        "status": 200
+      }
     ]
   },
   "hosts": {
     "uptime-kuma.prmcn.dynv6.net": {
       "kind": "proxy",
       "auth": "authelia",
-      "upstreams": ["uptime-kuma:3001"]
+      "upstreams": [
+        "uptime-kuma:3001"
+      ],
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow"
+      }
     },
     "platformer.prmcn.dynv6.net": {
       "kind": "proxy",
       "auth": "public",
-      "upstreams": ["platformer-web:80"],
-      "log": "/var/log/caddy/platformer.log"
+      "upstreams": [
+        "platformer-web:80"
+      ],
+      "log": "/var/log/caddy/platformer.log",
+      "headers_profile": "security_headers",
+      "encode": true,
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
     },
     "analytics.prmcn.dynv6.net": {
       "kind": "proxy",
       "auth": "authelia",
-      "upstreams": ["analytics:8787"]
+      "upstreams": [
+        "analytics:8787"
+      ],
+      "headers_profile": "security_headers",
+      "encode": true,
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow"
+      }
     },
     "karakeep.prmcn.dynv6.net": {
       "kind": "proxy",
       "auth": "app_auth",
-      "upstreams": ["karakeep:3000"],
-      "log": "/var/log/caddy/karakeep.log"
+      "upstreams": [
+        "karakeep:3000"
+      ],
+      "log": "/var/log/caddy/karakeep.log",
+      "headers_profile": "security_headers",
+      "encode": true,
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow"
+      }
     },
     "opencode.prmcn.dynv6.net": {
       "kind": "proxy",
       "auth": "app_auth",
-      "upstreams": ["172.20.0.1:4096"],
-      "log": "/var/log/caddy/opencode.log"
+      "upstreams": [
+        "172.20.0.1:4096"
+      ],
+      "log": "/var/log/caddy/opencode.log",
+      "headers_profile": "security_headers",
+      "encode": true,
+      "flush_interval": -1
     },
     "netdata.prmcn.dynv6.net": {
       "kind": "proxy",
       "auth": "authelia",
-      "upstreams": ["netdata:19999"]
+      "upstreams": [
+        "netdata:19999"
+      ],
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow"
+      }
     },
     "seafile.prmcn.dynv6.net": {
       "kind": "proxy",
       "auth": "app_auth",
-      "upstreams": ["seafile:80", "seadoc:80"],
+      "upstreams": [
+        "seafile:80",
+        "seadoc:80"
+      ],
       "log": "/var/log/caddy/seafile.log",
       "paths": [
         {
-          "match": ["/sdoc-server/*"],
-          "upstreams": ["seadoc:80"],
+          "match": [
+            "/sdoc-server/*"
+          ],
+          "upstreams": [
+            "seadoc:80"
+          ],
           "strip_prefix": "/sdoc-server",
           "rewrite_uri": "{http.request.uri}"
         },
         {
-          "match": ["/socket.io/*"],
-          "upstreams": ["seadoc:80"],
+          "match": [
+            "/socket.io/*"
+          ],
+          "upstreams": [
+            "seadoc:80"
+          ],
           "strip_prefix": "/socket.io",
           "rewrite_uri": "/socket.io{http.request.uri}"
         },
         {
-          "upstreams": ["seafile:80"]
+          "upstreams": [
+            "seafile:80"
+          ]
         }
-      ]
+      ],
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
     },
     "immich.prmcn.dynv6.net": {
       "kind": "proxy",
       "auth": "app_auth",
-      "upstreams": ["immich-server:2283"],
-      "log": "/var/log/caddy/immich.log"
+      "upstreams": [
+        "immich-server:2283"
+      ],
+      "log": "/var/log/caddy/immich.log",
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
     },
     "photos.prmcn.dynv6.net": {
       "kind": "redirect",
@@ -132,7 +264,14 @@
     "auth.prmcn.dynv6.net": {
       "kind": "proxy",
       "auth": "portal",
-      "upstreams": ["authelia:9091"]
+      "upstreams": [
+        "authelia:9091"
+      ],
+      "headers_profile": "security_headers",
+      "encode": true,
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow"
+      }
     },
     "ns.prmcn.dynv6.net": {
       "kind": "redirect",
@@ -145,6 +284,7 @@
       "status": 308
     },
     "www.hardvoxel.com": {
+      "headers_profile": "security_headers",
       "kind": "redirect",
       "target": "https://hardvoxel.com",
       "status": 301
@@ -152,100 +292,235 @@
     "www.namecada.com": {
       "kind": "redirect",
       "target": "https://namecada.com",
-      "status": 301
+      "status": 301,
+      "headers_profile": "security_headers"
     },
     "stats.unrom.com": {
       "kind": "proxy",
       "auth": "public",
-      "upstreams": ["umami:3000"]
+      "upstreams": [
+        "umami:3000"
+      ],
+      "headers_profile": "security_headers",
+      "encode": true,
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow"
+      }
     },
     "logs.unrom.com": {
       "kind": "static",
-      "auth": "basic_auth"
+      "auth": "basic_auth",
+      "headers_profile": "security_headers",
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow"
+      },
+      "root": "/srv/stats",
+      "basic_auth": {
+        "username": "admin",
+        "password_file": "/etc/edge/stats-auth"
+      }
     },
     "www.nohonu.com": {
       "kind": "redirect",
       "target": "https://nohonu.com",
-      "status": 301
+      "status": 301,
+      "headers_profile": "security_headers"
     },
     "www.veodee.com": {
       "kind": "redirect",
       "target": "https://veodee.com",
-      "status": 301
+      "status": 301,
+      "headers_profile": "security_headers"
     },
     "hardvoxel.com": {
       "kind": "proxy",
       "auth": "public",
-      "upstreams": ["hardvoxel-web:3000"],
+      "upstreams": [
+        "hardvoxel-web:3000"
+      ],
       "log": "/var/log/caddy/hardvoxel.log",
-      "paths": [
+      "headers_profile": "security_headers",
+      "encode": true,
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow",
+        "X-Frame-Options": "DENY",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+      },
+      "path_headers": [
         {
-          "match": ["/assets/*"],
-          "upstreams": ["hardvoxel-web:3000"]
-        },
-        {
-          "upstreams": ["hardvoxel-web:3000"]
+          "match": [
+            "/assets/*"
+          ],
+          "headers": {
+            "Cache-Control": "public, max-age=31536000, immutable"
+          }
         }
       ]
     },
     "www.unrom.com": {
       "kind": "redirect",
       "target": "https://unrom.com",
-      "status": 301
+      "status": 301,
+      "headers_profile": "security_headers"
     },
     "namecada.com": {
       "kind": "proxy",
       "auth": "public",
-      "upstreams": ["namecada:80"],
-      "log": "/var/log/caddy/namecada.log"
+      "upstreams": [
+        "namecada:80"
+      ],
+      "log": "/var/log/caddy/namecada.log",
+      "headers_profile": "security_headers",
+      "encode": true
     },
     "nohonu.com": {
       "kind": "proxy",
       "auth": "public",
-      "upstreams": ["nohonu-backend:8080", "nohonu-web:80"],
+      "upstreams": [
+        "nohonu-backend:8080",
+        "nohonu-web:80"
+      ],
       "log": "/var/log/caddy/nohonu.log",
       "paths": [
         {
-          "match": ["/api/*"],
-          "upstreams": ["nohonu-backend:8080"],
+          "match": [
+            "/api/*"
+          ],
+          "upstreams": [
+            "nohonu-backend:8080"
+          ],
           "strip_prefix": "/api"
         },
         {
-          "upstreams": ["nohonu-web:80"]
+          "upstreams": [
+            "nohonu-web:80"
+          ]
         }
-      ]
+      ],
+      "headers_profile": "security_headers",
+      "encode": true
     },
     "veodee.com": {
       "kind": "proxy",
       "auth": "public",
-      "upstreams": ["veodee:80"],
-      "log": "/var/log/caddy/veodee.log"
+      "upstreams": [
+        "veodee:80"
+      ],
+      "log": "/var/log/caddy/veodee.log",
+      "headers_profile": "security_headers",
+      "encode": true
     },
     "unrom.com": {
       "kind": "proxy",
       "auth": "public",
-      "upstreams": ["unrom-api:3000", "unrom-web:3001"],
+      "upstreams": [
+        "unrom-api:3000",
+        "unrom-web:3001"
+      ],
       "log": "/var/log/caddy/unrom.log",
       "paths": [
         {
-          "match": ["/api", "/api/*"],
-          "upstreams": ["unrom-api:3000"]
+          "match": [
+            "/api",
+            "/api/*"
+          ],
+          "upstreams": [
+            "unrom-api:3000"
+          ]
         },
         {
-          "upstreams": ["unrom-web:3001"]
+          "upstreams": [
+            "unrom-web:3001"
+          ]
         }
-      ]
+      ],
+      "headers_profile": "security_headers",
+      "encode": true
     },
     "*.nohonu.com": {
       "kind": "proxy",
       "auth": "public",
-      "upstreams": ["nohonu-backend:8080"]
+      "upstreams": [
+        "nohonu-backend:8080"
+      ],
+      "headers_profile": "security_headers",
+      "encode": true,
+      "tls_mode": "dns_ovh"
     },
     "*": {
       "kind": "proxy",
       "auth": "custom_domain_tls",
-      "upstreams": ["nohonu-backend:8080"],
-      "reject_trailing_dot_status": 421
+      "upstreams": [
+        "nohonu-backend:8080"
+      ],
+      "reject_trailing_dot_status": 421,
+      "headers_profile": "customer_headers",
+      "encode": true,
+      "tls_mode": "on_demand"
     }
+  },
+  "sites": {
+    "analytics": [
+      "analytics.prmcn.dynv6.net"
+    ],
+    "auth": [
+      "auth.prmcn.dynv6.net"
+    ],
+    "hardvoxel": [
+      "hardvoxel.com",
+      "www.hardvoxel.com"
+    ],
+    "immich": [
+      "immich.prmcn.dynv6.net",
+      "photos.prmcn.dynv6.net"
+    ],
+    "karakeep": [
+      "karakeep.prmcn.dynv6.net"
+    ],
+    "kuma": [
+      "uptime-kuma.prmcn.dynv6.net",
+      "kuma.prmcn.dynv6.net",
+      "status.prmcn.dynv6.net"
+    ],
+    "logs": [
+      "logs.unrom.com"
+    ],
+    "namecada": [
+      "namecada.com",
+      "www.namecada.com"
+    ],
+    "netdata": [
+      "netdata.prmcn.dynv6.net",
+      "ns.prmcn.dynv6.net"
+    ],
+    "nohonu": [
+      "nohonu.com",
+      "www.nohonu.com",
+      "*.nohonu.com",
+      "*"
+    ],
+    "opencode": [
+      "opencode.prmcn.dynv6.net",
+      "oc.prmcn.dynv6.net"
+    ],
+    "platformer": [
+      "platformer.prmcn.dynv6.net"
+    ],
+    "seafile": [
+      "seafile.prmcn.dynv6.net",
+      "drive.prmcn.dynv6.net"
+    ],
+    "umami": [
+      "stats.unrom.com"
+    ],
+    "unrom": [
+      "unrom.com",
+      "www.unrom.com"
+    ],
+    "veodee": [
+      "veodee.com",
+      "www.veodee.com"
+    ]
   }
 }

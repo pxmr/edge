@@ -1,20 +1,19 @@
-# unrom — see https://github.com/pxmr/unrom
+# Generated from caddy-policy.json by bin/caddy_render.py; do not edit.
+# unrom.com: proxy, auth=public
 unrom.com {
 	encode zstd gzip
 	import security_headers
 	import logging unrom
-
-	# The bare /api path is the API's index, so match it as well as /api/*.
-	@api path /api /api/*
-	handle @api {
+	@path_rule0 path /api /api/*
+	handle @path_rule0 {
 		reverse_proxy unrom-api:3000
 	}
-
 	handle {
 		reverse_proxy unrom-web:3001
 	}
 }
 
+# www.unrom.com: redirect
 www.unrom.com {
 	import security_headers
 	redir https://unrom.com{uri} permanent

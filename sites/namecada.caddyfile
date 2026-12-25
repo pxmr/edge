@@ -1,7 +1,5 @@
-# namecada — download page for the app; see https://github.com/pxmr/namecada
-#
-# The page is static and has no backend: the product is the desktop and Android
-# app, where every check runs on the device. Nothing here proxies to a server.
+# Generated from caddy-policy.json by bin/caddy_render.py; do not edit.
+# namecada.com: proxy, auth=public
 namecada.com {
 	encode zstd gzip
 	import security_headers
@@ -9,6 +7,7 @@ namecada.com {
 	reverse_proxy namecada:80
 }
 
+# www.namecada.com: redirect
 www.namecada.com {
 	import security_headers
 	redir https://namecada.com{uri} permanent

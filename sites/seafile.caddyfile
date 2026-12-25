@@ -1,21 +1,22 @@
-# seafile + seadoc — private file sync, never indexed. Seafile owns auth: the
-# native desktop client cannot complete Authelia forward_auth, so the API, sync
-# and web UI share Seafile/Seadoc's own account/session handling.
+# Generated from caddy-policy.json by bin/caddy_render.py; do not edit.
+# seafile.prmcn.dynv6.net: proxy, auth=app_auth
 seafile.prmcn.dynv6.net {
-	header X-Robots-Tag "noindex"
 	import logging seafile
-	handle_path /socket.io/* {
-		rewrite * /socket.io{uri}
-		reverse_proxy seadoc:80
-	}
+	header X-Robots-Tag "noindex"
 	handle_path /sdoc-server/* {
-		rewrite * {uri}
+		rewrite * {http.request.uri}
 		reverse_proxy seadoc:80
 	}
-	reverse_proxy seafile:80
+	handle_path /socket.io/* {
+		rewrite * /socket.io{http.request.uri}
+		reverse_proxy seadoc:80
+	}
+	handle {
+		reverse_proxy seafile:80
+	}
 }
 
-# legacy hostname -> canonical
+# drive.prmcn.dynv6.net: redirect
 drive.prmcn.dynv6.net {
 	redir https://seafile.prmcn.dynv6.net{uri} 308
 }

@@ -1,4 +1,5 @@
-# Authelia portal — SSO + MFA gate for the private admin UIs.
+# Generated from caddy-policy.json by bin/caddy_render.py; do not edit.
+# auth.prmcn.dynv6.net: proxy, auth=portal
 auth.prmcn.dynv6.net {
 	encode zstd gzip
 	import security_headers

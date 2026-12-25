@@ -1,9 +1,9 @@
-# Private analytics view. Gated by Authelia (SSO + MFA); never indexed.
+# Generated from caddy-policy.json by bin/caddy_render.py; do not edit.
+# analytics.prmcn.dynv6.net: proxy, auth=authelia
 analytics.prmcn.dynv6.net {
 	encode zstd gzip
 	import security_headers
-	import auth_gate
 	header X-Robots-Tag "noindex, nofollow"
-
+	import auth_gate
 	reverse_proxy analytics:8787
 }

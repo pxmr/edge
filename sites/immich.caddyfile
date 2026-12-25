@@ -1,13 +1,12 @@
-# immich — private photo library, never indexed. Immich owns auth: the native
-# mobile app cannot complete Authelia forward_auth, so the API and web UI share
-# Immich's own account/session handling.
+# Generated from caddy-policy.json by bin/caddy_render.py; do not edit.
+# immich.prmcn.dynv6.net: proxy, auth=app_auth
 immich.prmcn.dynv6.net {
-	header X-Robots-Tag "noindex"
 	import logging immich
+	header X-Robots-Tag "noindex"
 	reverse_proxy immich-server:2283
 }
 
-# legacy hostname -> canonical
+# photos.prmcn.dynv6.net: redirect
 photos.prmcn.dynv6.net {
 	redir https://immich.prmcn.dynv6.net{uri} 308
 }

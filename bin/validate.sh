@@ -16,6 +16,10 @@ if [ ! -s "$AUTH" ]; then
 	exit 1
 fi
 
+# caddy-policy.json is the source of truth for site routing/auth config;
+# fail if sites/*.caddyfile was hand-edited or has not been regenerated.
+python3 bin/caddy_render.py --check
+
 # The config uses the OVH DNS provider, so validation needs the built image.
 if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
 	echo "building $IMAGE for validation" >&2

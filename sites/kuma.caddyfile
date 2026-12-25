@@ -1,11 +1,17 @@
-# uptime-kuma — availability dashboard, Authelia-gated, never indexed.
+# Generated from caddy-policy.json by bin/caddy_render.py; do not edit.
+# uptime-kuma.prmcn.dynv6.net: proxy, auth=authelia
 uptime-kuma.prmcn.dynv6.net {
-	import auth_gate
 	header X-Robots-Tag "noindex, nofollow"
+	import auth_gate
 	reverse_proxy uptime-kuma:3001
 }
 
-# legacy hostnames -> canonical
-kuma.prmcn.dynv6.net, status.prmcn.dynv6.net {
+# kuma.prmcn.dynv6.net: redirect
+kuma.prmcn.dynv6.net {
+	redir https://uptime-kuma.prmcn.dynv6.net{uri} 308
+}
+
+# status.prmcn.dynv6.net: redirect
+status.prmcn.dynv6.net {
 	redir https://uptime-kuma.prmcn.dynv6.net{uri} 308
 }

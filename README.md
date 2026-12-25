@@ -69,10 +69,10 @@ the `Host` header. The proxy only maps names to services.
 
 ```
 Caddyfile              global options + imports
-caddy-policy.json      expected routing/auth/upstream/redirect/log/TLS policy
+caddy-policy.json      declarative routing/auth/upstream/redirect/log/TLS policy
 Dockerfile             caddy:2 pinned by digest, built with the OVH DNS plugin
 compose.yaml           the Caddy service (project name: edge)
-sites/<app>.caddyfile  one site block per app
+sites/<app>.caddyfile  generated site blocks (do not edit directly)
 snippets/*.caddyfile   shared snippets, imported into every site
 stacks/umami/          versioned Umami compose + retention job (applied manually)
 docs/deployment.md     target host deployment model and migration checklist
@@ -84,6 +84,7 @@ monitor.env.example    alert destination template (copy to /etc/edge/monitor.env
 renovate.json          digest-bump PRs for Caddy and GoAccess
 bin/deploy.sh          pull, validate, reload-or-recreate, smoke, rollback
 bin/validate.sh        Caddyfile + compose validation (used by deploy and CI)
+bin/caddy_render.py    render sites/*.caddyfile from caddy-policy.json
 bin/caddy_policy.py    compiled Caddy host/path/auth/upstream/log/TLS checker
 bin/caddy_integration_test.py  real-Caddy + mock-upstream routing/auth suite
 bin/caddy_drift_check.py  live Caddy config vs compiled repo/policy drift check
@@ -97,8 +98,11 @@ bin/alert.sh           post a failed systemd unit to the alert webhook
 .env.example           OVH credentials template (never commit real values)
 ```
 
-`Caddyfile` imports everything in `snippets/` then everything in `sites/`, so
-adding a file is the whole change.
+`Caddyfile` imports everything in `snippets/` then everything in `sites/`.
+`caddy-policy.json` is the source of truth for host routing, auth, upstreams,
+path rules, logs, redirects and response headers. Render the site files with
+`python3 bin/caddy_render.py` after changing the manifest; `bin/validate.sh`
+fails if `sites/` is stale or hand-edited.
 
 ## Host prerequisites
 
@@ -219,11 +223,14 @@ sudo systemctl enable --now edge-monitor.timer
 
 ## Adding an app
 
-1. Create `sites/<app>.caddyfile` with a site block that `reverse_proxy`s the
-   app's **service name and container port** — not a host port.
-2. Add every new public hostname to `HOSTS` in `bin/smoke.sh`.
-3. Point the domain's DNS at this host; Caddy provisions the certificate.
-4. `bin/deploy.sh`.
+1. Add the host entry under `hosts` in `caddy-policy.json` (`kind`, `auth`,
+   `upstreams`/`paths`, `log`, headers/encode as needed), list it in `sites`,
+   and add external probe fingerprints under `external_probes`.
+2. Run `python3 bin/caddy_render.py` to regenerate `sites/<app>.caddyfile`,
+   and `bin/validate.sh` to compile and check it.
+3. Add every new public hostname to `HOSTS` in `bin/smoke.sh`.
+4. Point the domain's DNS at this host; Caddy provisions the certificate.
+5. `bin/deploy.sh`.
 
 The app stack joins the network as external, and needs no host ports:
 
