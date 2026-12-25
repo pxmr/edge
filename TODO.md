@@ -146,9 +146,11 @@ a hand-written approximation.
 - [ ] Make route/auth policy declarative (manifest) and generate Caddy config
       plus tests from it to eliminate drift, if the extraction model remains
       stable enough.
-- [ ] Add continuous live-conformance/drift monitoring: compare the running
-      Caddy admin config with repo config, and probe public endpoints
-      externally for expected auth/status/header/TLS fingerprints.
+- [x] Add live config drift monitoring: compare running Caddy admin config
+      with compiled repo config + policy (`bin/caddy_drift_check.py`, wired into
+      `edge-monitor.timer`).
+- [ ] Add external endpoint fingerprint probes from outside the host
+      (expected auth/status/header/TLS fingerprints).
 - [ ] Red-team Caddy-specific features: on-demand TLS/custom-domain gating for
       `*.nohonu.com`, Host-header poisoning, ACME issuance limits/misissuance,
       open redirects, request smuggling, WebSocket/header handling.

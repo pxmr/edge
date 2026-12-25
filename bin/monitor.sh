@@ -3,7 +3,8 @@
 # two ways to reach a human. Runs from edge-monitor.timer every five minutes.
 #
 # Config lives in /etc/edge/monitor.env (mode 600, owned by the service user);
-# see monitor.env.example. Nothing here needs Docker or root.
+# see monitor.env.example. Nothing here needs root; the live Caddy drift check
+# uses the local Docker socket (debian is in the docker group).
 #
 # The on-host timer cannot notice a dead host or a broken network. Point
 # MONITOR_PING_URL at a Healthchecks.io check and it alerts when pings stop.
@@ -45,6 +46,7 @@ cert_check() {
 
 collect "smoke" ./bin/smoke.sh
 collect "health" ./bin/health.sh
+collect "policy drift" python3 ./bin/caddy_drift_check.py
 cert_check nohonu.com
 cert_check unrom.com
 
