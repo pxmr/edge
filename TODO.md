@@ -99,6 +99,52 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 - [x] Fix `bin/health.sh` legacy `oc.metal.*` check (expects 401, gets 301) so
       deploys don't log a false warning.
 
+## Caddy policy verification
+
+Goal: machine-check the compiled Caddy routing/auth policy so accidental
+exposure or auth bypasses fail CI/deploy instead of becoming production risk.
+The policy source must be the compiled config (`caddy adapt` / admin API), not
+a hand-written approximation.
+
+- [ ] Build a canonical route/policy model from compiled Caddy JSON:
+      host/path/method → auth mode, upstream, redirects, copied headers, log
+      sink.
+- [ ] Add a CI + `bin/deploy.sh` invariant gate: fail on any public
+      hostname/path without an explicit auth classification or explicit
+      allowlist entry, non-allowlisted public upstream, unexpected route
+      reachability, or unprotected legacy alias.
+- [ ] Exhaustively verify all configured host × path × method combinations map
+      to exactly one intended route/auth/upstream (no fallthrough or precedence
+      surprises).
+- [ ] Add Z3 symbolic checks for path-set properties: protected paths cover
+      everything except explicit bypasses; bypass sets are disjoint from
+      protected sets; redirects target only allowed canonical hosts.
+- [ ] Add a real-Caddy conformance suite in Docker with mock upstreams and a
+      stub Authelia: assert status, redirects, upstream identity, copied
+      headers, and access-log output.
+- [ ] Add an adversarial/property-based request corpus: encoded paths, double
+      slashes, dot segments, Host casing/trailing dot, spoofed `Remote-User`/
+      `X-Forwarded-*` headers, method variations, WebSocket upgrades, query
+      tricks.
+- [ ] Verify failure modes: Authelia unavailable fails closed; upstream
+      outage cannot expose alternate routes; redirect chains preserve or
+      intentionally avoid methods; auth cookie/session boundaries hold.
+- [ ] Verify fail2ban/log contracts end-to-end: every login-bearing endpoint
+      produces the exact log path/status/fields its filter expects, and
+      ban/unban blocks both TCP and UDP/HTTP-3.
+- [ ] Make route/auth policy declarative (manifest) and generate Caddy config
+      plus tests from it to eliminate drift, if the extraction model remains
+      stable enough.
+- [ ] Add continuous live-conformance/drift monitoring: compare the running
+      Caddy admin config with repo config, and probe public endpoints
+      externally for expected auth/status/header/TLS fingerprints.
+- [ ] Red-team Caddy-specific features: on-demand TLS/custom-domain gating for
+      `*.nohonu.com`, Host-header poisoning, ACME issuance limits/misissuance,
+      open redirects, request smuggling, WebSocket/header handling.
+- [ ] Optional formal structural model (Alloy/TLA+) over routes, networks, auth
+      zones and deploy/fail2ban state transitions for audit; does not replace
+      the compiled-policy and real-Caddy checks above.
+
 ## Docs
 
 - [ ] Refresh `docs/deployment.md` / `README.md` for current layouts, network
