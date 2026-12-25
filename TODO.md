@@ -106,10 +106,12 @@ exposure or auth bypasses fail CI/deploy instead of becoming production risk.
 The policy source must be the compiled config (`caddy adapt` / admin API), not
 a hand-written approximation.
 
-- [ ] Build a canonical route/policy model from compiled Caddy JSON:
-      host/path/method → auth mode, upstream, redirects, copied headers, log
-      sink.
-- [ ] Add a CI + `bin/deploy.sh` invariant gate: fail on any public
+- [x] Build a host/auth/upstream/redirect/log/TLS policy model from compiled
+      Caddy JSON (`bin/caddy_policy.py`, `caddy-policy.json`).
+- [ ] Extend the policy model to path/method-aware request outcomes and copied
+      header assertions (currently host-level auth/upstream/redirect/log/TLS
+      policy only).
+- [x] Add a CI + `bin/deploy.sh` invariant gate: fail on any public
       hostname/path without an explicit auth classification or explicit
       allowlist entry, non-allowlisted public upstream, unexpected route
       reachability, or unprotected legacy alias.

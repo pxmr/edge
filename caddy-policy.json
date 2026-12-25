@@ -1,0 +1,163 @@
+{
+  "authelia": {
+    "upstream": "authelia:9091",
+    "forward_auth_uri": "/api/authz/forward-auth"
+  },
+  "on_demand_tls_ask": "http://nohonu-backend:8080/check-custom-domain",
+  "hosts": {
+    "uptime-kuma.prmcn.dynv6.net": {
+      "kind": "proxy",
+      "auth": "authelia",
+      "upstreams": ["uptime-kuma:3001"]
+    },
+    "platformer.prmcn.dynv6.net": {
+      "kind": "proxy",
+      "auth": "public",
+      "upstreams": ["platformer-web:80"],
+      "log": "/var/log/caddy/platformer.log"
+    },
+    "analytics.prmcn.dynv6.net": {
+      "kind": "proxy",
+      "auth": "authelia",
+      "upstreams": ["analytics:8787"]
+    },
+    "karakeep.prmcn.dynv6.net": {
+      "kind": "proxy",
+      "auth": "app_auth",
+      "upstreams": ["karakeep:3000"],
+      "log": "/var/log/caddy/karakeep.log"
+    },
+    "opencode.prmcn.dynv6.net": {
+      "kind": "proxy",
+      "auth": "app_auth",
+      "upstreams": ["172.20.0.1:4096"],
+      "log": "/var/log/caddy/opencode.log"
+    },
+    "netdata.prmcn.dynv6.net": {
+      "kind": "proxy",
+      "auth": "authelia",
+      "upstreams": ["netdata:19999"]
+    },
+    "seafile.prmcn.dynv6.net": {
+      "kind": "proxy",
+      "auth": "app_auth",
+      "upstreams": ["seafile:80", "seadoc:80"],
+      "log": "/var/log/caddy/seafile.log"
+    },
+    "immich.prmcn.dynv6.net": {
+      "kind": "proxy",
+      "auth": "app_auth",
+      "upstreams": ["immich-server:2283"],
+      "log": "/var/log/caddy/immich.log"
+    },
+    "photos.prmcn.dynv6.net": {
+      "kind": "redirect",
+      "target": "https://immich.prmcn.dynv6.net",
+      "status": 308
+    },
+    "kuma.prmcn.dynv6.net": {
+      "kind": "redirect",
+      "target": "https://uptime-kuma.prmcn.dynv6.net",
+      "status": 308
+    },
+    "status.prmcn.dynv6.net": {
+      "kind": "redirect",
+      "target": "https://uptime-kuma.prmcn.dynv6.net",
+      "status": 308
+    },
+    "drive.prmcn.dynv6.net": {
+      "kind": "redirect",
+      "target": "https://seafile.prmcn.dynv6.net",
+      "status": 308
+    },
+    "auth.prmcn.dynv6.net": {
+      "kind": "proxy",
+      "auth": "portal",
+      "upstreams": ["authelia:9091"]
+    },
+    "ns.prmcn.dynv6.net": {
+      "kind": "redirect",
+      "target": "https://netdata.prmcn.dynv6.net",
+      "status": 308
+    },
+    "oc.prmcn.dynv6.net": {
+      "kind": "redirect",
+      "target": "https://opencode.prmcn.dynv6.net",
+      "status": 308
+    },
+    "www.hardvoxel.com": {
+      "kind": "redirect",
+      "target": "https://hardvoxel.com",
+      "status": 301
+    },
+    "www.namecada.com": {
+      "kind": "redirect",
+      "target": "https://namecada.com",
+      "status": 301
+    },
+    "stats.unrom.com": {
+      "kind": "proxy",
+      "auth": "public",
+      "upstreams": ["umami:3000"]
+    },
+    "logs.unrom.com": {
+      "kind": "static",
+      "auth": "basic_auth"
+    },
+    "www.nohonu.com": {
+      "kind": "redirect",
+      "target": "https://nohonu.com",
+      "status": 301
+    },
+    "www.veodee.com": {
+      "kind": "redirect",
+      "target": "https://veodee.com",
+      "status": 301
+    },
+    "hardvoxel.com": {
+      "kind": "proxy",
+      "auth": "public",
+      "upstreams": ["hardvoxel-web:3000"],
+      "log": "/var/log/caddy/hardvoxel.log"
+    },
+    "www.unrom.com": {
+      "kind": "redirect",
+      "target": "https://unrom.com",
+      "status": 301
+    },
+    "namecada.com": {
+      "kind": "proxy",
+      "auth": "public",
+      "upstreams": ["namecada:80"],
+      "log": "/var/log/caddy/namecada.log"
+    },
+    "nohonu.com": {
+      "kind": "proxy",
+      "auth": "public",
+      "upstreams": ["nohonu-backend:8080", "nohonu-web:80"],
+      "log": "/var/log/caddy/nohonu.log"
+    },
+    "veodee.com": {
+      "kind": "proxy",
+      "auth": "public",
+      "upstreams": ["veodee:80"],
+      "log": "/var/log/caddy/veodee.log"
+    },
+    "unrom.com": {
+      "kind": "proxy",
+      "auth": "public",
+      "upstreams": ["unrom-api:3000", "unrom-web:3001"],
+      "log": "/var/log/caddy/unrom.log"
+    },
+    "*.nohonu.com": {
+      "kind": "proxy",
+      "auth": "public",
+      "upstreams": ["nohonu-backend:8080"]
+    },
+    "*": {
+      "kind": "proxy",
+      "auth": "custom_domain_tls",
+      "upstreams": ["nohonu-backend:8080"]
+    }
+  }
+}

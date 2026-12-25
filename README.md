@@ -69,6 +69,7 @@ the `Host` header. The proxy only maps names to services.
 
 ```
 Caddyfile              global options + imports
+caddy-policy.json      expected routing/auth/upstream/redirect/log/TLS policy
 Dockerfile             caddy:2 pinned by digest, built with the OVH DNS plugin
 compose.yaml           the Caddy service (project name: edge)
 sites/<app>.caddyfile  one site block per app
@@ -83,6 +84,7 @@ monitor.env.example    alert destination template (copy to /etc/edge/monitor.env
 renovate.json          digest-bump PRs for Caddy and GoAccess
 bin/deploy.sh          pull, validate, reload-or-recreate, smoke, rollback
 bin/validate.sh        Caddyfile + compose validation (used by deploy and CI)
+bin/caddy_policy.py    compiled Caddy policy/auth invariant checker
 bin/smoke.sh           every public host must answer over HTTPS
 bin/health.sh          deep upstream checks, reported but never a deploy gate
 bin/monitor.sh         scheduled smoke + health + certificate checks, with alerts

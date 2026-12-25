@@ -31,4 +31,18 @@ docker run --rm \
 	"$IMAGE" \
 	caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
+# Check the compiled routing/auth policy against caddy-policy.json. This catches
+# unclassified hosts, unexpected auth modes/upstreams, unsafe redirects, missing
+# fail2ban log sinks, and missing TLS automation before deploy/CI passes.
+COMPILED="$(mktemp)"
+trap 'rm -f "$COMPILED"' EXIT
+docker run --rm \
+	-v "$AUTH":/etc/edge/stats-auth:ro \
+	-v "$PWD/Caddyfile":/etc/caddy/Caddyfile:ro \
+	-v "$PWD/sites":/etc/caddy/sites:ro \
+	-v "$PWD/snippets":/etc/caddy/snippets:ro \
+	"$IMAGE" \
+	caddy adapt --config /etc/caddy/Caddyfile --adapter caddyfile > "$COMPILED"
+python3 bin/caddy_policy.py --compiled "$COMPILED" --policy caddy-policy.json
+
 docker compose config -q
