@@ -524,6 +524,40 @@ def validate_top_level(compiled, policy, errors):
     if not isinstance(hosts, dict) or not hosts:
         errors.append("policy: hosts must be a non-empty object")
         return None, None, None
+    if "public_ip" in policy and not isinstance(policy["public_ip"], str):
+        errors.append("policy: public_ip must be a string")
+    probes = policy.get("external_probes")
+    if probes is not None:
+        if not isinstance(probes, dict):
+            errors.append("policy: external_probes must be an object")
+            probes = {}
+        for host, host_probes in probes.items():
+            if host not in hosts:
+                errors.append(f"external_probes: host {host!r} is not declared in hosts")
+            if not isinstance(host_probes, list) or not host_probes:
+                errors.append(f"external_probes.{host}: must be a non-empty list")
+                continue
+            for i, probe in enumerate(host_probes):
+                where = f"external_probes.{host}[{i}]"
+                if not isinstance(probe, dict) or not isinstance(probe.get("path"), str) or not probe["path"].startswith("/"):
+                    errors.append(f"{where}: path must start with '/'")
+                    continue
+                status = probe.get("status")
+                if not isinstance(status, int) or not 100 <= status <= 599:
+                    errors.append(f"{where}: status must be an HTTP status integer")
+                for key in ("location_prefix", "body_contains"):
+                    if key in probe and not isinstance(probe[key], str):
+                        errors.append(f"{where}: {key} must be a string")
+                if "headers_contains" in probe:
+                    value = probe["headers_contains"]
+                    if not isinstance(value, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in value.items()):
+                        errors.append(f"{where}: headers_contains must be a string-to-string object")
+    for host, entry in hosts.items():
+        if host.startswith("*"):
+            continue
+        if isinstance(entry, dict) and entry.get("kind") == "proxy" and entry.get("auth") != "authelia":
+            if not isinstance(probes, dict) or host not in probes:
+                errors.append(f"{host}: non-authelia proxy host requires an external_probes entry")
     for host, entry in hosts.items():
         if not isinstance(entry, dict):
             errors.append(f"{host}: policy entry must be an object")

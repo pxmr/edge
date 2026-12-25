@@ -87,6 +87,7 @@ bin/validate.sh        Caddyfile + compose validation (used by deploy and CI)
 bin/caddy_policy.py    compiled Caddy host/path/auth/upstream/log/TLS checker
 bin/caddy_integration_test.py  real-Caddy + mock-upstream routing/auth suite
 bin/caddy_drift_check.py  live Caddy config vs compiled repo/policy drift check
+bin/public_conformance.py  external DNS/TLS/auth/redirect/fingerprint probes
 bin/smoke.sh           every public host must answer over HTTPS
 bin/health.sh          deep upstream checks, reported but never a deploy gate
 bin/monitor.sh         scheduled smoke + health + certificate checks, with alerts

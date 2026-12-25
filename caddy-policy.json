@@ -6,6 +6,46 @@
     "copy_headers": ["Remote-Email", "Remote-Groups", "Remote-Name", "Remote-User"]
   },
   "on_demand_tls_ask": "http://nohonu-backend:8080/check-custom-domain",
+  "public_ip": "54.37.84.33",
+  "external_probes": {
+    "auth.prmcn.dynv6.net": [
+      {"path": "/", "status": 200, "headers_contains": {"x-robots-tag": "noindex"}}
+    ],
+    "immich.prmcn.dynv6.net": [
+      {"path": "/api/server/ping", "status": 200, "json_equals": {"res": "pong"}, "headers_contains": {"x-robots-tag": "noindex"}}
+    ],
+    "seafile.prmcn.dynv6.net": [
+      {"path": "/", "status": 302, "location_prefix": "/accounts/login/", "headers_contains": {"x-robots-tag": "noindex"}}
+    ],
+    "opencode.prmcn.dynv6.net": [
+      {"path": "/", "status": 200},
+      {"path": "/api/info", "status": 401}
+    ],
+    "karakeep.prmcn.dynv6.net": [
+      {"path": "/api/health", "status": 200, "headers_contains": {"x-robots-tag": "noindex"}}
+    ],
+    "platformer.prmcn.dynv6.net": [
+      {"path": "/", "status": 200, "headers_contains": {"x-robots-tag": "noindex"}}
+    ],
+    "stats.unrom.com": [
+      {"path": "/api/heartbeat", "status": 200, "json_equals": {"ok": true}, "headers_contains": {"x-robots-tag": "noindex"}}
+    ],
+    "nohonu.com": [
+      {"path": "/api/health", "status": 200}
+    ],
+    "unrom.com": [
+      {"path": "/api/health", "status": 200}
+    ],
+    "hardvoxel.com": [
+      {"path": "/docs", "status": 200, "headers_contains": {"x-robots-tag": "noindex"}}
+    ],
+    "namecada.com": [
+      {"path": "/", "status": 200}
+    ],
+    "veodee.com": [
+      {"path": "/", "status": 200}
+    ]
+  },
   "hosts": {
     "uptime-kuma.prmcn.dynv6.net": {
       "kind": "proxy",
