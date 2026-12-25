@@ -214,6 +214,14 @@ def main():
                 if needle.lower() not in headers.get(header.lower(), "").lower():
                     errors.append(f"{host}{path}: header {header} {headers.get(header.lower())!r} does not contain {needle!r}")
 
+    # Unverified custom-domain SNI must not receive a certificate (on-demand TLS ask gate).
+    try:
+        tls_expiry_days("unverified-conformance.invalid", ctx, timeout=args.timeout)
+        errors.append("on-demand TLS: issued a certificate for an unverified domain")
+    except (ssl.SSLError, OSError):
+        pass
+    checked += 1
+
     # Trailing-dot Host must fail closed (same TLS SNI, Host with trailing dot).
     trailing_host = "immich.prmcn.dynv6.net."
     try:

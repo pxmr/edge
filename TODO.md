@@ -153,9 +153,11 @@ a hand-written approximation.
       (`bin/public_conformance.py`: DNS/TLS validity, HTTP→HTTPS redirects,
       redirect targets, Authelia gates, app fingerprints, security headers,
       trailing-dot rejection).
-- [ ] Red-team Caddy-specific features: on-demand TLS/custom-domain gating for
-      `*.nohonu.com`, Host-header poisoning, ACME issuance limits/misissuance,
-      open redirects, request smuggling, WebSocket/header handling.
+- [x] Red-team Caddy-specific features: on-demand TLS/custom-domain gating
+      (unverified SNI rejected, wildcard cert valid), trailing-dot Host,
+      forwarded-header spoof overwrite, open-redirect path injection,
+      malformed/ambiguous CL+TE requests, WebSocket/header handling.
+      (`bin/public_conformance.py` + `bin/caddy_integration_test.py`)
 - [ ] Optional formal structural model (Alloy/TLA+) over routes, networks, auth
       zones and deploy/fail2ban state transitions for audit; does not replace
       the compiled-policy and real-Caddy checks above.

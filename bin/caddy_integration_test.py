@@ -25,6 +25,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 from pathlib import Path
 
 from caddy_policy import generated_probe_paths, match_path_pattern
@@ -245,6 +246,26 @@ def expected_rule(rules, path):
         if not patterns or any(match_path_pattern(p, path) for p in patterns):
             return rule
     return None
+
+
+def raw_request(port, payload, timeout=3):
+    with socket.create_connection(("127.0.0.1", port), timeout=timeout) as sock:
+        sock.sendall(payload)
+        try:
+            sock.shutdown(socket.SHUT_WR)
+        except OSError:
+            pass
+        sock.settimeout(timeout)
+        chunks = []
+        try:
+            while True:
+                data = sock.recv(4096)
+                if not data:
+                    break
+                chunks.append(data)
+        except (socket.timeout, ConnectionResetError):
+            pass
+        return b"".join(chunks)
 
 
 def wait_ready(port, container, timeout=15.0):
@@ -572,6 +593,89 @@ def run_suite(image, policy_path):
                 errors.append(f"websocket upgrade {wire_host}{path}: status={status} service={service!r} != {expected_service}")
             if headers.get("upgrade", "").lower() != "websocket":
                 errors.append(f"websocket upgrade {wire_host}{path}: Upgrade header not forwarded")
+
+        # Forwarded headers: Caddy must override spoofed X-Forwarded-Host/For/Proto.
+        status, _, body = http_request(port, "immich.prmcn.dynv6.net", "/api/server/ping", "GET", {
+            "X-Forwarded-Host": "evil.example",
+            "X-Forwarded-For": "1.2.3.4",
+            "X-Forwarded-Proto": "http",
+            "X-Real-IP": "1.2.3.4",
+            "Forwarded": "for=1.2.3.4;host=evil.example;proto=http",
+        })
+        request_count += 1
+        try:
+            forwarded_headers = json.loads(body).get("headers", {})
+        except (json.JSONDecodeError, AttributeError):
+            forwarded_headers = {}
+            errors.append("forwarded-header probe: mock upstream returned non-JSON")
+        if status != 200:
+            errors.append(f"forwarded-header probe: status {status}")
+        if forwarded_headers.get("x-forwarded-host") != "immich.prmcn.dynv6.net":
+            errors.append(f"forwarded-header probe: x-forwarded-host={forwarded_headers.get('x-forwarded-host')!r} not overridden")
+        xff = forwarded_headers.get("x-forwarded-for", "")
+        if not xff or "1.2.3.4" in xff:
+            errors.append(f"forwarded-header probe: spoofed x-forwarded-for leaked: {xff!r}")
+        if forwarded_headers.get("x-forwarded-proto") != "http":
+            errors.append(f"forwarded-header probe: x-forwarded-proto={forwarded_headers.get('x-forwarded-proto')!r}")
+        if forwarded_headers.get("host") != "immich.prmcn.dynv6.net":
+            errors.append(f"forwarded-header probe: upstream Host header {forwarded_headers.get('host')!r} changed")
+
+        # Unknown Host must route only to the custom-domain catch-all, never a canonical app.
+        before = recorder.snapshot()
+        status, _, body = http_request(port, "unverified.example.test", "/", "GET", {"Remote-User": "attacker"})
+        request_count += 1
+        records = recorder.since(before)
+        try:
+            service = json.loads(body).get("service")
+        except (json.JSONDecodeError, AttributeError):
+            service = None
+        if status != 200 or service != "nohonu-backend:8080":
+            errors.append(f"unknown Host catch-all: status={status} service={service!r}")
+        if any(r["service"] == "authelia:9091" for r in records):
+            errors.append("unknown Host catch-all: unexpectedly called forward_auth")
+
+        # Open-redirect attempt: Location must stay on the redirect target host.
+        status, headers, _ = http_request(port, "www.nohonu.com", "//evil.example/path?x=1", "GET")
+        request_count += 1
+        location = headers.get("location", "")
+        parsed_location = urllib.parse.urlparse(location)
+        if status != 301 or parsed_location.netloc != "nohonu.com":
+            errors.append(f"open-redirect probe: status={status} location={location!r} did not stay on nohonu.com")
+
+        # Malformed/ambiguous HTTP requests must be rejected before reaching upstreams.
+        raw_cases = [
+            ("conflicting CL+TE",
+             b"POST / HTTP/1.1\r\nHost: platformer.prmcn.dynv6.net\r\n"
+             b"Content-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n"),
+            ("duplicate Content-Length",
+             b"POST / HTTP/1.1\r\nHost: platformer.prmcn.dynv6.net\r\n"
+             b"Content-Length: 4\r\nContent-Length: 5\r\n\r\nabcd"),
+            ("malformed header",
+             b"GET / HTTP/1.1\r\nHost: platformer.prmcn.dynv6.net\r\nBadHeader\r\n\r\n"),
+        ]
+        for label, payload in raw_cases:
+            before = recorder.snapshot()
+            response = raw_request(port, payload)
+            request_count += 1
+            records = recorder.since(before)
+            first_line = response.split(b"\r\n", 1)[0].decode(errors="replace") if response else ""
+            rejected = bool(re.search(r"HTTP/1\.[01] [45]\d\d\b", first_line))
+            if label == "conflicting CL+TE" and records:
+                # Caddy may normalize and forward chunked (stripping
+                # Content-Length) instead of rejecting; that is safe as long as
+                # the upstream never sees both length framings.
+                if len(records) != 1:
+                    errors.append(f"malformed request ({label}) produced {len(records)} upstream requests")
+                upstream_headers = records[0].get("headers") or {}
+                if "content-length" in upstream_headers:
+                    errors.append(f"malformed request ({label}) forwarded Content-Length with Transfer-Encoding")
+                if upstream_headers.get("transfer-encoding", "").lower() != "chunked":
+                    errors.append(f"malformed request ({label}) forwarded unexpected framing headers: {upstream_headers}")
+            else:
+                if records:
+                    errors.append(f"malformed request ({label}) reached an upstream: {[(r.get('headers') or {}) for r in records]}")
+                if response and not rejected:
+                    errors.append(f"malformed request ({label}) was not rejected: {first_line!r}")
 
         # Authelia outage must fail closed (no application upstream request).
         before = recorder.snapshot()
