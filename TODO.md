@@ -119,9 +119,10 @@ a hand-written approximation.
       to exactly one intended route/auth/upstream (generate boundary probes
       from declared path patterns plus structural path-pattern coverage;
       unsupported method/header matchers fail closed).
-- [ ] Add Z3 symbolic checks for path-set properties: protected paths cover
-      everything except explicit bypasses; bypass sets are disjoint from
-      protected sets; redirects target only allowed canonical hosts.
+- [x] Add Z3 symbolic checks for path-set properties: explicit path rules
+      disjoint/cover all well-formed paths, no unreachable rules, and redirect
+      Location cannot escape the allowed target host for any URI
+      (`bin/caddy_symbolic_check.py`, runs in CI with test-only `z3-solver`).
 - [x] Add a real-Caddy conformance suite in Docker with mock upstreams and a
       stub Authelia: assert status, redirects, upstream identity, copied
       headers, and access-log output. (`bin/caddy_integration_test.py`; runs in

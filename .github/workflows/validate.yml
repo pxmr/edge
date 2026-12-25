@@ -41,3 +41,9 @@ jobs:
           docker run --rm edge-caddy caddy hash-password --plaintext ci > /tmp/stats-auth
           STATS_AUTH_FILE=/tmp/stats-auth bin/validate.sh
           IMAGE=edge-caddy STATS_AUTH_FILE=/tmp/stats-auth python3 bin/caddy_integration_test.py
+
+      - name: Caddy symbolic policy
+        run: |
+          python3 -m venv /tmp/z3-venv
+          /tmp/z3-venv/bin/pip install -q z3-solver
+          /tmp/z3-venv/bin/python bin/caddy_symbolic_check.py
