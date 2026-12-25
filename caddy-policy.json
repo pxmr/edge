@@ -1,7 +1,9 @@
 {
   "authelia": {
     "upstream": "authelia:9091",
-    "forward_auth_uri": "/api/authz/forward-auth"
+    "forward_auth_uri": "/api/authz/forward-auth",
+    "forward_request_headers": ["X-Forwarded-Method", "X-Forwarded-Uri"],
+    "copy_headers": ["Remote-Email", "Remote-Groups", "Remote-Name", "Remote-User"]
   },
   "on_demand_tls_ask": "http://nohonu-backend:8080/check-custom-domain",
   "hosts": {
@@ -42,7 +44,24 @@
       "kind": "proxy",
       "auth": "app_auth",
       "upstreams": ["seafile:80", "seadoc:80"],
-      "log": "/var/log/caddy/seafile.log"
+      "log": "/var/log/caddy/seafile.log",
+      "paths": [
+        {
+          "match": ["/sdoc-server/*"],
+          "upstreams": ["seadoc:80"],
+          "strip_prefix": "/sdoc-server",
+          "rewrite_uri": "{http.request.uri}"
+        },
+        {
+          "match": ["/socket.io/*"],
+          "upstreams": ["seadoc:80"],
+          "strip_prefix": "/socket.io",
+          "rewrite_uri": "/socket.io{http.request.uri}"
+        },
+        {
+          "upstreams": ["seafile:80"]
+        }
+      ]
     },
     "immich.prmcn.dynv6.net": {
       "kind": "proxy",
@@ -118,7 +137,16 @@
       "kind": "proxy",
       "auth": "public",
       "upstreams": ["hardvoxel-web:3000"],
-      "log": "/var/log/caddy/hardvoxel.log"
+      "log": "/var/log/caddy/hardvoxel.log",
+      "paths": [
+        {
+          "match": ["/assets/*"],
+          "upstreams": ["hardvoxel-web:3000"]
+        },
+        {
+          "upstreams": ["hardvoxel-web:3000"]
+        }
+      ]
     },
     "www.unrom.com": {
       "kind": "redirect",
@@ -135,7 +163,17 @@
       "kind": "proxy",
       "auth": "public",
       "upstreams": ["nohonu-backend:8080", "nohonu-web:80"],
-      "log": "/var/log/caddy/nohonu.log"
+      "log": "/var/log/caddy/nohonu.log",
+      "paths": [
+        {
+          "match": ["/api/*"],
+          "upstreams": ["nohonu-backend:8080"],
+          "strip_prefix": "/api"
+        },
+        {
+          "upstreams": ["nohonu-web:80"]
+        }
+      ]
     },
     "veodee.com": {
       "kind": "proxy",
@@ -147,7 +185,16 @@
       "kind": "proxy",
       "auth": "public",
       "upstreams": ["unrom-api:3000", "unrom-web:3001"],
-      "log": "/var/log/caddy/unrom.log"
+      "log": "/var/log/caddy/unrom.log",
+      "paths": [
+        {
+          "match": ["/api", "/api/*"],
+          "upstreams": ["unrom-api:3000"]
+        },
+        {
+          "upstreams": ["unrom-web:3001"]
+        }
+      ]
     },
     "*.nohonu.com": {
       "kind": "proxy",

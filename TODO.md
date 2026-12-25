@@ -108,16 +108,17 @@ a hand-written approximation.
 
 - [x] Build a host/auth/upstream/redirect/log/TLS policy model from compiled
       Caddy JSON (`bin/caddy_policy.py`, `caddy-policy.json`).
-- [ ] Extend the policy model to path/method-aware request outcomes and copied
-      header assertions (currently host-level auth/upstream/redirect/log/TLS
-      policy only).
+- [x] Extend the policy model to path/method-aware request outcomes and copied
+      header assertions (`forward_auth` X-Forwarded/copy headers, path rewrites,
+      auth inheritance per path).
 - [x] Add a CI + `bin/deploy.sh` invariant gate: fail on any public
       hostname/path without an explicit auth classification or explicit
       allowlist entry, non-allowlisted public upstream, unexpected route
       reachability, or unprotected legacy alias.
-- [ ] Exhaustively verify all configured host × path × method combinations map
-      to exactly one intended route/auth/upstream (no fallthrough or precedence
-      surprises).
+- [x] Exhaustively verify all configured host × path × method combinations map
+      to exactly one intended route/auth/upstream (generate boundary probes
+      from declared path patterns plus structural path-pattern coverage;
+      unsupported method/header matchers fail closed).
 - [ ] Add Z3 symbolic checks for path-set properties: protected paths cover
       everything except explicit bypasses; bypass sets are disjoint from
       protected sets; redirects target only allowed canonical hosts.

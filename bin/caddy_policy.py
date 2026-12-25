@@ -35,6 +35,28 @@ def walk_handlers(node):
             yield from walk_handlers(value)
 
 
+def extract_forward_auth_details(handler):
+    """Extract the request/copy headers compiled for a forward_auth handler."""
+    request_headers = (handler.get("headers") or {}).get("request") or {}
+    request_sets = request_headers.get("set") or {}
+    copy_sets = {}
+    copy_deletes = set()
+    for node in walk_handlers(handler.get("handle_response")):
+        if node.get("handler") != "headers":
+            continue
+        request = node.get("request") or {}
+        for header in request.get("delete") or []:
+            if isinstance(header, str):
+                copy_deletes.add(header)
+        for header, values in (request.get("set") or {}).items():
+            copy_sets[header] = list(values) if isinstance(values, list) else [values]
+    return {
+        "request_sets": sorted(request_sets),
+        "copy_sets": copy_sets,
+        "copy_deletes": sorted(copy_deletes),
+    }
+
+
 def extract_route(route, index, auth_uri, errors):
     """Extract the security-relevant shape of one top-level Caddy route."""
     match = route.get("match")
@@ -74,9 +96,11 @@ def extract_route(route, index, auth_uri, errors):
                 errors.append(f"route {index}: reverse_proxy has no static upstream dial")
             rewrite_uri = (handler.get("rewrite") or {}).get("uri")
             if rewrite_uri == auth_uri:
+                details = extract_forward_auth_details(handler)
                 forward_auth.append({
                     "upstreams": upstreams,
                     "has_handle_response": bool(handler.get("handle_response")),
+                    **details,
                 })
             else:
                 proxy_count += 1
@@ -120,7 +144,278 @@ def extract_route(route, index, auth_uri, errors):
         "other_auth": other_auth,
         "redirects": redirects,
         "file_servers": file_servers,
+        "raw": route,
     }
+
+
+def match_path_pattern(pattern, path):
+    """Match the path matcher subset used by this deployment.
+
+    Caddy's path matcher is richer; unsupported patterns are rejected earlier
+    by scan_nested_matches so the checker cannot silently mis-model them.
+    """
+    if pattern == "*":
+        return True
+    if pattern.endswith("/*"):
+        return path.startswith(pattern[:-1])  # includes the trailing slash
+    return path == pattern
+
+
+def route_matcher_matches(route, path):
+    match = route.get("match")
+    if not match:
+        return True
+    if not isinstance(match, list) or len(match) != 1:
+        return False
+    matcher = match[0]
+    if not isinstance(matcher, dict) or set(matcher) != {"path"}:
+        return False
+    return any(match_path_pattern(p, path) for p in matcher.get("path") or [])
+
+
+def scan_nested_matches(node, errors, path="route"):
+    """Scan request-path route objects for unsupported matchers/path patterns."""
+    if isinstance(node, list):
+        for i, item in enumerate(node):
+            scan_nested_matches(item, errors, f"{path}[{i}]")
+        return
+    if isinstance(node, dict):
+        if isinstance(node.get("handler"), str):
+            typ = node["handler"]
+            if typ in ("reverse_proxy",):
+                # Do not descend into handle_response (response matchers there
+                # are Caddy's forward_auth header-copy machinery, not routing).
+                return
+        if "match" in node:
+            match = node["match"]
+            if not isinstance(match, list) or len(match) != 1 or not isinstance(match[0], dict):
+                errors.append(f"{path}: unsupported nested match shape")
+                return
+            matcher = match[0]
+            if set(matcher) != {"path"}:
+                errors.append(f"{path}: unsupported nested matcher keys {sorted(matcher)} (only path is modeled)")
+                return
+            patterns = matcher.get("path")
+            if not isinstance(patterns, list) or not patterns or not all(isinstance(p, str) and p for p in patterns):
+                errors.append(f"{path}: invalid nested path matcher")
+                return
+            for pattern in patterns:
+                if pattern == "*":
+                    continue
+                if pattern.endswith("/*"):
+                    if "*" in pattern[:-2] or not pattern.startswith("/"):
+                        errors.append(f"{path}: unsupported path pattern {pattern!r}")
+                elif "*" in pattern or not pattern.startswith("/"):
+                    errors.append(f"{path}: unsupported path pattern {pattern!r}")
+        for key in ("handle", "routes"):
+            child = node.get(key)
+            if isinstance(child, list):
+                for i, item in enumerate(child):
+                    scan_nested_matches(item, errors, f"{path}/{key}[{i}]")
+
+
+def collect_nested_path_patterns(node, patterns):
+    """Collect path matcher patterns from request-path route objects."""
+    if isinstance(node, list):
+        for item in node:
+            collect_nested_path_patterns(item, patterns)
+        return
+    if isinstance(node, dict):
+        if isinstance(node.get("handler"), str) and node.get("handler") == "reverse_proxy":
+            return
+        if "match" in node:
+            for matcher in node.get("match") or []:
+                if isinstance(matcher, dict) and "path" in matcher:
+                    patterns.update(matcher["path"])
+        for key in ("handle", "routes"):
+            child = node.get(key)
+            if isinstance(child, list):
+                for item in child:
+                    collect_nested_path_patterns(item, patterns)
+
+
+def eval_handlers(handlers, path, method, ctx, auth_uri):
+    """Evaluate a compiled Caddy handler list for a path/method probe.
+
+    Returns the terminal outcome or None when the handler list is
+    non-terminal (headers/rewrite/auth gate only).
+    """
+    for handler in handlers or []:
+        if not isinstance(handler, dict):
+            continue
+        kind = handler.get("handler")
+        if kind in ("headers", "encode", "vars", "variables"):
+            continue
+        if kind == "rewrite":
+            if handler.get("strip_path_prefix"):
+                ctx["strip_prefix"].append(handler["strip_path_prefix"])
+            if handler.get("uri"):
+                ctx["rewrite_uri"].append(handler["uri"])
+            continue
+        if kind == "authentication":
+            providers = handler.get("providers") or {}
+            if "http_basic" in providers:
+                ctx["basic_auth"] = True
+            continue
+        if kind == "reverse_proxy":
+            rewrite_uri = (handler.get("rewrite") or {}).get("uri")
+            if rewrite_uri == auth_uri:
+                ctx["forward_auth"] = True
+                continue
+            upstreams = sorted({
+                u.get("dial")
+                for u in handler.get("upstreams", [])
+                if isinstance(u, dict) and u.get("dial")
+            })
+            return {
+                "type": "proxy",
+                "upstreams": upstreams,
+                "auth": {"forward_auth": ctx["forward_auth"], "basic_auth": ctx["basic_auth"]},
+                "strip_prefix": list(ctx["strip_prefix"]),
+                "rewrite_uri": list(ctx["rewrite_uri"]),
+            }
+        if kind == "static_response":
+            headers = handler.get("headers") or {}
+            location = None
+            for key, values in headers.items():
+                if key.lower() == "location" and values:
+                    location = values[0]
+                    break
+            return {"type": "redirect", "status": handler.get("status_code"), "location": location}
+        if kind == "file_server":
+            return {"type": "static"}
+        if kind == "subroute":
+            outcome = eval_routes(handler.get("routes") or [], path, method, ctx, auth_uri)
+            if outcome is not None:
+                return outcome
+            continue
+        # Ignore purely non-terminal handlers we do not model.
+    return None
+
+
+def eval_routes(routes, path, method, ctx, auth_uri):
+    matched_groups = set()
+    for route in routes or []:
+        if not isinstance(route, dict):
+            continue
+        if not route_matcher_matches(route, path):
+            continue
+        group = route.get("group")
+        if group is not None:
+            if group in matched_groups:
+                continue
+            matched_groups.add(group)
+        outcome = eval_handlers(route.get("handle") or [], path, method, ctx, auth_uri)
+        if outcome is not None:
+            return outcome
+    return None
+
+
+def generated_probe_paths(rules):
+    paths = {"/", "/__policy_probe__"}
+    for rule in rules:
+        for pattern in rule.get("match") or []:
+            if pattern == "*":
+                continue
+            if pattern.endswith("/*"):
+                base = pattern[:-2]
+                paths.update({base, base + "/", base + "/x", base + "/nested/y"})
+            else:
+                paths.update({pattern, pattern + "/", pattern + "/x"})
+    return sorted(paths)
+
+
+def validate_paths(host, entry, route, server, auth_cfg, errors):
+    """Validate path/method routing and auth inheritance for a proxy host."""
+    prefix = f"{host}: "
+    kind = entry["kind"]
+    auth_mode = entry.get("auth")
+
+    # Scan all request routing matchers: unsupported method/header/expression
+    # matchers must fail rather than be silently ignored.
+    scan_nested_matches(route["raw"].get("handle") or [], errors, f"{host} route")
+    compiled_patterns = set()
+    collect_nested_path_patterns(route["raw"].get("handle") or [], compiled_patterns)
+
+    if kind != "proxy":
+        if compiled_patterns:
+            errors.append(prefix + f"unexpected path matchers on {kind} route: {sorted(compiled_patterns)}")
+        return 0
+
+    rules = entry.get("paths")
+    if rules is None:
+        rules = [{"upstreams": entry.get("upstreams", [])}]
+    if not isinstance(rules, list) or not rules:
+        errors.append(prefix + "paths must be a non-empty list when specified")
+        return 0
+    expected_patterns = set()
+    for i, rule in enumerate(rules):
+        if not isinstance(rule, dict) or not isinstance(rule.get("upstreams"), list) or not rule["upstreams"]:
+            errors.append(prefix + f"paths[{i}] must be an object with a non-empty upstreams list")
+            continue
+        match = rule.get("match")
+        if match is not None:
+            if not isinstance(match, list) or not match or not all(isinstance(p, str) and p for p in match):
+                errors.append(prefix + f"paths[{i}].match must be a non-empty list of strings")
+                continue
+            for pattern in match:
+                if pattern == "*":
+                    errors.append(prefix + f"paths[{i}]: use a rule without match for catch-all")
+                    continue
+                if pattern.endswith("/*"):
+                    if "*" in pattern[:-2] or not pattern.startswith("/"):
+                        errors.append(prefix + f"paths[{i}]: unsupported pattern {pattern!r}")
+                        continue
+                elif "*" in pattern or not pattern.startswith("/"):
+                    errors.append(prefix + f"paths[{i}]: unsupported pattern {pattern!r}")
+                    continue
+                expected_patterns.add(pattern)
+        if "strip_prefix" in rule and not isinstance(rule["strip_prefix"], str):
+            errors.append(prefix + f"paths[{i}].strip_prefix must be a string")
+        if "rewrite_uri" in rule and not isinstance(rule["rewrite_uri"], str):
+            errors.append(prefix + f"paths[{i}].rewrite_uri must be a string")
+
+    if compiled_patterns != expected_patterns:
+        missing = sorted(expected_patterns - compiled_patterns)
+        unexpected = sorted(compiled_patterns - expected_patterns)
+        errors.append(prefix + f"path matchers {sorted(compiled_patterns)} != policy {sorted(expected_patterns)}"
+                      + (f" (missing={missing}, unexpected={unexpected})" if missing or unexpected else ""))
+
+    probe_count = 0
+    for path in generated_probe_paths(rules):
+        expected_rule = None
+        for rule in rules:
+            match = rule.get("match") or []
+            if not match or any(match_path_pattern(p, path) for p in match):
+                expected_rule = rule
+                break
+        if expected_rule is None:
+            errors.append(prefix + f"no policy route for probe path {path!r}")
+            continue
+        for method in ("GET", "POST", "HEAD", "OPTIONS"):
+            ctx = {"forward_auth": False, "basic_auth": False, "strip_prefix": [], "rewrite_uri": []}
+            outcome = eval_handlers(route["raw"].get("handle") or [], path, method, ctx, auth_cfg["forward_auth_uri"])
+            probe_count += 1
+            label = f"{method} {path}"
+            if outcome is None or outcome.get("type") != "proxy":
+                errors.append(prefix + f"{label}: expected proxy outcome, got {outcome!r}")
+                continue
+            expected_upstreams = sorted(set(expected_rule["upstreams"]))
+            if sorted(outcome["upstreams"]) != expected_upstreams:
+                errors.append(prefix + f"{label}: upstreams {outcome['upstreams']} != expected {expected_upstreams}")
+            expected_auth = {
+                "forward_auth": auth_mode == "authelia",
+                "basic_auth": auth_mode == "basic_auth",
+            }
+            if outcome["auth"] != expected_auth:
+                errors.append(prefix + f"{label}: auth {outcome['auth']} != expected {expected_auth}")
+            expected_strip = [expected_rule["strip_prefix"]] if expected_rule.get("strip_prefix") else []
+            if outcome["strip_prefix"] != expected_strip:
+                errors.append(prefix + f"{label}: strip_prefix {outcome['strip_prefix']} != expected {expected_strip}")
+            expected_rewrite = [expected_rule["rewrite_uri"]] if expected_rule.get("rewrite_uri") else []
+            if outcome["rewrite_uri"] != expected_rewrite:
+                errors.append(prefix + f"{label}: rewrite_uri {outcome['rewrite_uri']} != expected {expected_rewrite}")
+    return probe_count
 
 
 def get_log_writers(compiled):
@@ -165,6 +460,10 @@ def validate_top_level(compiled, policy, errors):
     if not isinstance(auth, dict) or not auth.get("upstream") or not auth.get("forward_auth_uri"):
         errors.append("policy: authelia.upstream and authelia.forward_auth_uri are required")
         return None, None, None
+    for key in ("copy_headers", "forward_request_headers"):
+        value = auth.get(key)
+        if not isinstance(value, list) or not value or not all(isinstance(v, str) and v for v in value):
+            errors.append(f"policy: authelia.{key} must be a non-empty list of header names")
     hosts = policy.get("hosts")
     if not isinstance(hosts, dict) or not hosts:
         errors.append("policy: hosts must be a non-empty object")
@@ -265,11 +564,24 @@ def validate_host(host, entry, route, server, writers, policy, auth_cfg, policy_
         if auth == "authelia":
             if not route["forward_auth"]:
                 errors.append(prefix + "authelia site has no forward_auth handler")
+            expected_request_headers = set(auth_cfg.get("forward_request_headers") or [])
+            expected_copy_headers = set(auth_cfg.get("copy_headers") or [])
             for fwd in route["forward_auth"]:
                 if fwd["upstreams"] != [expected_auth_upstream]:
                     errors.append(prefix + f"forward_auth upstreams {fwd['upstreams']} != [{expected_auth_upstream}]")
                 if not fwd["has_handle_response"]:
                     errors.append(prefix + "forward_auth handler has no handle_response (auth bypass risk)")
+                if set(fwd["request_sets"]) != expected_request_headers:
+                    errors.append(prefix + f"forward_auth request headers {fwd['request_sets']} != expected {sorted(expected_request_headers)}")
+                actual_copy = set(fwd["copy_sets"])
+                if actual_copy != expected_copy_headers:
+                    errors.append(prefix + f"forward_auth copied headers {sorted(actual_copy)} != expected {sorted(expected_copy_headers)}")
+                for header in expected_copy_headers:
+                    expected_value = [f"{{http.reverse_proxy.header.{header}}}"]
+                    if fwd["copy_sets"].get(header) != expected_value:
+                        errors.append(prefix + f"forward_auth copy value for {header} is {fwd['copy_sets'].get(header)!r}, expected {expected_value}")
+                    if header not in fwd["copy_deletes"]:
+                        errors.append(prefix + f"forward_auth does not strip client-supplied {header} before copying")
             if route["basic_auth"]:
                 errors.append(prefix + "authelia site unexpectedly has http_basic authentication")
             if route["other_auth"]:
@@ -360,9 +672,12 @@ def run_check(compiled_path, policy_path):
 
     # Validate each declared host against its compiled route.
     tls_automation = ((compiled.get("apps") or {}).get("tls") or {}).get("automation") or {}
+    probe_count = 0
     for host in sorted(policy_hosts & compiled_hosts):
         validate_host(host, hosts_policy[host], route_by_host[host], server, writers,
                       policy, auth_cfg, policy_hosts, tls_automation, errors)
+        probe_count += validate_paths(host, hosts_policy[host], route_by_host[host], server,
+                                      auth_cfg, errors)
 
     subjects = tls_subjects(compiled)
     for host in sorted(policy_hosts):
@@ -377,7 +692,8 @@ def run_check(compiled_path, policy_path):
             print(f"  - {err}", file=sys.stderr)
         return 1
     print(f"Caddy policy OK: {len(policy_hosts)} hosts verified "
-          f"(auth, upstreams, redirects, logs, TLS automation)")
+          f"(auth, headers, upstreams, paths, redirects, logs, TLS automation; "
+          f"{probe_count} host/path/method probes)")
     return 0
 
 
