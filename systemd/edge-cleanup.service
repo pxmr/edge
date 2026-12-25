@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly edge host cleanup
+Documentation=file:///srv/edge/bin/cleanup.sh
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/srv/edge/bin/cleanup.sh
+Nice=10
+IOSchedulingClass=idle

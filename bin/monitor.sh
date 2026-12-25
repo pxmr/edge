@@ -16,6 +16,7 @@ TARGET="${SMOKE_TARGET:-127.0.0.1}"
 [ -f /etc/edge/monitor.env ] && . /etc/edge/monitor.env
 
 CERT_DAYS="${MONITOR_CERT_DAYS:-14}"
+DISK_PERCENT="${MONITOR_DISK_PERCENT:-85}"
 report=""
 fail=0
 
@@ -44,11 +45,37 @@ cert_check() {
 	fi
 }
 
+# Warn when any local filesystem reaches the configured usage percentage.
+# Excludes pseudo-filesystems and the Docker overlay mounts.
+disk_check() {
+	if ! out=$(df -P -l -x tmpfs -x devtmpfs -x squashfs -x overlay | awk -v limit="$DISK_PERCENT" '
+		NR > 1 {
+			pct = $5
+			sub(/%$/, "", pct)
+			if (pct + 0 >= limit) {
+				printf "%s (%s) is %s full, %s available\n", $6, $1, $5, $4
+			}
+		}
+	'); then
+		fail=1
+		report="${report}${report:+
+}disk usage: df failed"
+		return
+	fi
+	if [ -n "$out" ]; then
+		fail=1
+		report="${report}${report:+
+}disk usage at or above ${DISK_PERCENT}%:
+$out"
+	fi
+}
+
 collect "smoke" ./bin/smoke.sh
 collect "health" ./bin/health.sh
 collect "policy drift" python3 ./bin/caddy_drift_check.py
 cert_check nohonu.com
 cert_check unrom.com
+disk_check
 
 if [ "$fail" -eq 0 ]; then
 	echo "edge monitor: ok"

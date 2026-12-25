@@ -1,0 +1,6 @@
+// Keep APT from accumulating downloaded .deb files and let
+// unattended-upgrades remove superseded kernels and unused dependencies.
+APT::Keep-Downloaded-Packages "false";
+Binary::apt::APT::Keep-Downloaded-Packages "false";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-New-Unused-Dependencies "true";

@@ -81,8 +81,8 @@ docs/deployment.md     target host deployment model and migration checklist
 docs/opencode.md       the opencode host process and its route
 docs/security.md       host baseline, fail2ban jail and known risks
 docs/architecture-model.md  structural invariants checked by bin/architecture_model.py
-host/                  sshd + fail2ban hardening, installed on the host
-systemd/               edge-monitor, edge-deploy, edge-apps, edge-alert units
+host/                  sshd, fail2ban, apt, journald and docker host defaults
+systemd/               edge-monitor, edge-deploy, edge-apps, edge-alert, edge-cleanup units
 monitor.env.example    alert destination template (copy to /etc/edge/monitor.env)
 renovate.json          digest-bump PRs for Caddy and GoAccess
 bin/deploy.sh          pull, validate, reload-or-recreate, smoke, rollback
@@ -98,6 +98,7 @@ bin/smoke.sh           every public host must answer over HTTPS
 bin/health.sh          deep upstream checks, reported but never a deploy gate
 bin/monitor.sh         scheduled smoke + health + certificate checks, with alerts
 bin/app-deploy.sh      pull and health-gate the stateless app stacks
+bin/cleanup.sh         weekly Docker cache, APT and journal cleanup
 bin/alert.sh           post a failed systemd unit to the alert webhook
 .env.example           OVH credentials template (never commit real values)
 ```
@@ -207,7 +208,8 @@ and `bin/validate.sh` with a throwaway auth hash on every pull request. Set
 ## Monitoring
 
 `edge-monitor.timer` runs `bin/monitor.sh` every five minutes: `bin/smoke.sh`,
-`bin/health.sh`, and a certificate-expiry check (14 days by default).
+`bin/health.sh`, the Caddy drift check, a certificate-expiry check (14 days by
+default), and a local filesystem usage check (85% by default).
 
 ```sh
 sudo install -m 600 -o "$USER" -g "$(id -gn)" monitor.env.example /etc/edge/monitor.env
@@ -221,9 +223,35 @@ sudo systemctl enable --now edge-monitor.timer
   works without an account; any endpoint that accepts a text body works.
 - `MONITOR_PING_URL` is a Healthchecks.io ping URL. It is called on success, so
   the service alerts when the host or its network dies and pings stop.
+- `MONITOR_DISK_PERCENT` sets the local filesystem alert threshold (default 85).
 - A timer that runs on the host cannot report the host being down by itself.
   Add an external uptime check (Healthchecks.io, UptimeRobot, another host) for
   `nohonu.com` and `unrom.com` with TLS-expiry monitoring as the backstop.
+
+## Host cleanup
+
+Recurring caches stay bounded without manual pruning:
+
+```sh
+# APT: do not keep .deb archives; unattended-upgrades removes old kernels.
+sudo install -D -m 644 host/apt/99-edge-clean /etc/apt/apt.conf.d/99-edge-clean
+# journald: cap the journal at 200M.
+sudo install -D -m 644 host/systemd/journald.conf.d/00-edge.conf \
+  /etc/systemd/journald.conf.d/00-edge.conf
+sudo systemctl restart systemd-journald
+# Docker: default container log rotation (already present on the live host;
+# restart docker only on a new install or after changing this file).
+sudo install -D -m 644 host/docker/daemon.json /etc/docker/daemon.json
+# Weekly Docker build-cache/dangling-image prune + apt autoremove/clean + journal vacuum.
+sudo install -m 644 systemd/edge-cleanup.service systemd/edge-cleanup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now edge-cleanup.timer
+```
+
+`edge-cleanup.timer` runs Sunday at 04:00 server time (with a random delay) and
+never prunes volumes, stopped containers or tagged rollback images. The first
+run can be triggered with `sudo systemctl start edge-cleanup.service`; results
+go to `journalctl -u edge-cleanup.service`.
 
 ## Adding an app
 
