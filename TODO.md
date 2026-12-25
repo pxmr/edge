@@ -137,9 +137,12 @@ a hand-written approximation.
       failure returns 502 without alternate routing; redirects preserve
       method/path; session cookies reach Authelia. (Expanded failure cases can
       still be added as the suite grows.)
-- [ ] Verify fail2ban/log contracts end-to-end: every login-bearing endpoint
-      produces the exact log path/status/fields its filter expects, and
-      ban/unban blocks both TCP and UDP/HTTP-3.
+- [x] Verify fail2ban/log contracts end-to-end: real Caddy log output for
+      failed Immich/Seafile/opencode logins matches the deployed filter regexes
+      (including opencode's Authorization-present rule and negative 200/no-auth
+      cases), and jail log paths/actions match the compiled config.
+      (`bin/caddy_integration_test.py`; ban/unban runtime was verified on the
+      host.)
 - [ ] Make route/auth policy declarative (manifest) and generate Caddy config
       plus tests from it to eliminate drift, if the extraction model remains
       stable enough.

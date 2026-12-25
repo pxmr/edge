@@ -17,6 +17,7 @@ import http.client
 import http.server
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -119,6 +120,19 @@ def make_handler(service):
             if headers.get("x-test-upstream", "").lower() == "abort":
                 self.close_connection = True
                 return
+            if headers.get("x-test-login-fail", "").lower() == "yes":
+                status = None
+                if service == "immich-server:2283" and path_only == "/api/auth/login":
+                    status = 401
+                elif service == "seafile:80" and path_only == "/api2/auth-token/":
+                    status = 400
+                elif service == "seafile:80" and path_only == "/api2/client-login/":
+                    status = 403
+                elif service == "172.20.0.1:4096":
+                    status = 401
+                if status is not None:
+                    self.send(status, {"Content-Type": "application/json"}, b'{"error":"login failed"}')
+                    return
             payload = json.dumps({
                 "service": service,
                 "method": self.command,
@@ -579,13 +593,192 @@ def run_suite(image, policy_path):
         if any(r["service"] == "authelia:9091" for r in records):
             errors.append("upstream outage: unexpectedly called forward_auth")
 
+        # --- fail2ban / access-log contract checks -------------------------
+        login_failures = [
+            ("immich.prmcn.dynv6.net", "/api/auth/login", "POST", 401,
+             {"X-Test-Login-Fail": "yes", "Content-Type": "application/json"}),
+            ("seafile.prmcn.dynv6.net", "/api2/auth-token/", "POST", 400,
+             {"X-Test-Login-Fail": "yes"}),
+            ("seafile.prmcn.dynv6.net", "/api2/client-login/", "POST", 403,
+             {"X-Test-Login-Fail": "yes"}),
+            ("opencode.prmcn.dynv6.net", "/api/info", "GET", 401,
+             {"X-Test-Login-Fail": "yes"}),
+            ("opencode.prmcn.dynv6.net", "/api/info", "GET", 401,
+             {"X-Test-Login-Fail": "yes", "Authorization": "Basic dGVzdDp3cm9uZw=="}),
+        ]
+        for wire_host, path, method, expected_status, headers in login_failures:
+            status, _, _ = http_request(port, wire_host, path, method, headers)
+            request_count += 1
+            if status != expected_status:
+                errors.append(f"login failure probe {wire_host}{path}: status {status} != {expected_status}")
+
+        # Caddy writes access logs as root (0600) in the container bind mount;
+        # make them readable by the test runner for the contract assertions.
+        docker("exec", container, "chmod", "-R", "a+rX", "/var/log/caddy")
+
+        # Map policy host -> test Caddy log file (using compiled logging config).
+        server_logs = ((compiled.get("apps", {}).get("http", {}).get("servers", {}) or {})
+                       .get("srv0", {}).get("logs", {}).get("logger_names", {}) or {})
+        compiled_logs = (compiled.get("logging", {}) or {}).get("logs", {}) or {}
+
+        def log_path_for(host):
+            for logger in server_logs.get(host, []):
+                writer = (compiled_logs.get(logger, {}) or {}).get("writer", {}) or {}
+                filename = writer.get("filename")
+                if writer.get("output") == "file" and filename:
+                    return log_dir / Path(filename).name
+            return None
+
+        def read_json_lines(path):
+            if not path or not path.exists():
+                return []
+            result = []
+            for line in path.read_text().splitlines():
+                try:
+                    result.append((line, json.loads(line)))
+                except json.JSONDecodeError:
+                    continue
+            return result
+
+        def wait_for_log(path, minimum):
+            deadline = time.time() + 5
+            while time.time() < deadline:
+                rows = read_json_lines(path)
+                if len(rows) >= minimum:
+                    return rows
+                time.sleep(0.05)
+            return read_json_lines(path)
+
+        def failregex_from_filter(path):
+            patterns = []
+            for line in path.read_text().splitlines():
+                if line.strip().startswith("failregex"):
+                    value = line.split("=", 1)[1].strip()
+                    if value:
+                        patterns.append(value)
+            return patterns
+
+        def compile_filter(path):
+            patterns = []
+            for pattern in failregex_from_filter(path):
+                translated = pattern.replace("<HOST>", r"(?:\d{1,3}\.){3}\d{1,3}")
+                patterns.append(re.compile(translated))
+            return patterns
+
+        def matches_any(patterns, line):
+            return any(pattern.search(line) for pattern in patterns)
+
+        # Wait for each relevant log file to flush, then assert real Caddy lines
+        # match the repo fail2ban filters (and negative lines do not).
+        contract_checks = [
+            ("immich.prmcn.dynv6.net", "caddy-immich.conf", 401, "/api/auth/login", 1),
+            ("seafile.prmcn.dynv6.net", "caddy-seafile.conf", 400, "/api2/auth-token/", 1),
+            ("seafile.prmcn.dynv6.net", "caddy-seafile.conf", 403, "/api2/client-login/", 1),
+            ("opencode.prmcn.dynv6.net", "caddy-opencode.conf", 401, "/api/info", 2),
+        ]
+        for host, filter_name, expected_status, expected_uri, expected_min in contract_checks:
+            log_path = log_path_for(host)
+            if not log_path:
+                errors.append(f"fail2ban contract: no access log file for {host}")
+                continue
+            filter_path = ROOT / "host" / "fail2ban" / "filter.d" / filter_name
+            patterns = compile_filter(filter_path)
+            deadline = time.time() + 5
+            while True:
+                rows = read_json_lines(log_path)
+                matching_status_uri = [(line, obj) for line, obj in rows
+                                       if obj.get("status") == expected_status
+                                       and obj.get("request", {}).get("uri") == expected_uri]
+                if expected_uri == "/api/info":
+                    with_auth = [(l, o) for l, o in matching_status_uri
+                                 if (o.get("request", {}).get("headers", {}) or {}).get("Authorization")]
+                    ready = len(matching_status_uri) >= 2 and len(with_auth) >= 1
+                else:
+                    with_auth = []
+                    ready = len(matching_status_uri) >= expected_min
+                if ready or time.time() > deadline:
+                    break
+                time.sleep(0.05)
+            if expected_uri == "/api/info":
+                with_auth = [(l, o) for l, o in matching_status_uri
+                             if (o.get("request", {}).get("headers", {}) or {}).get("Authorization")]
+                if len(with_auth) != 1:
+                    errors.append(f"fail2ban contract: expected 1 authenticated 401 line, got {len(with_auth)}")
+                for line, _ in with_auth:
+                    if not matches_any(patterns, line):
+                        errors.append("fail2ban contract: opencode filter did not match authenticated 401 line")
+                for line, obj in rows:
+                    if (obj.get("status") == 401 and obj.get("request", {}).get("uri") == "/api/info"
+                            and not (obj.get("request", {}).get("headers", {}) or {}).get("Authorization")):
+                        if matches_any(patterns, line):
+                            errors.append("fail2ban contract: opencode filter matched unauthenticated 401 line")
+                # 200 success lines must never match.
+                for line, obj in rows:
+                    if obj.get("status") == 200 and matches_any(patterns, line):
+                        errors.append("fail2ban contract: opencode filter matched a 200 line")
+            else:
+                if len(matching_status_uri) < expected_min:
+                    errors.append(f"fail2ban contract: {host} expected >= {expected_min} log lines with status {expected_status} {expected_uri}, got {len(matching_status_uri)}")
+                for line, _ in matching_status_uri:
+                    if not matches_any(patterns, line):
+                        errors.append(f"fail2ban contract: {filter_name} did not match {host} status {expected_status} {expected_uri}")
+                for line, obj in rows:
+                    if obj.get("status") == 200 and matches_any(patterns, line):
+                        errors.append(f"fail2ban contract: {filter_name} matched a 200 line")
+
+            # Jail config must point at this exact access-log volume path.
+            jail_file = ROOT / "host" / "fail2ban" / "jail.d" / f"{Path(filter_name).stem.removeprefix('caddy-')}.conf"
+            if not jail_file.exists():
+                errors.append(f"fail2ban contract: missing jail file {jail_file.name}")
+                continue
+            jail_text = jail_file.read_text()
+            expected_logpath = f"/var/lib/docker/volumes/edge_access-logs/_data/{log_path.name}"
+            if f"logpath  = {expected_logpath}" not in jail_text and f"logpath = {expected_logpath}" not in jail_text:
+                errors.append(f"fail2ban contract: {jail_file.name} logpath does not match {expected_logpath}")
+
+        # Every repo caddy-* jail filter must exist, with an existing nftables
+        # action that hooks the forward chain for TCP and UDP.
+        jail_dir = ROOT / "host" / "fail2ban" / "jail.d"
+        filter_dir = ROOT / "host" / "fail2ban" / "filter.d"
+        action_dir = ROOT / "host" / "fail2ban" / "action.d"
+        for jail_file in sorted(jail_dir.glob("*.conf")):
+            text = jail_file.read_text()
+            if "filter   = caddy-" not in text and "filter = caddy-" not in text:
+                continue
+            filter_name = None
+            action_name = None
+            for line in text.splitlines():
+                stripped = line.strip()
+                if stripped.startswith("filter") and "=" in stripped:
+                    filter_name = stripped.split("=", 1)[1].strip()
+                if stripped.startswith("action") and "=" in stripped:
+                    action_name = stripped.split("=", 1)[1].strip().split("[", 1)[0]
+            if not filter_name:
+                errors.append(f"fail2ban contract: {jail_file.name} has no filter")
+            else:
+                filter_file = filter_dir / (filter_name if filter_name.endswith(".conf") else f"{filter_name}.conf")
+                if not filter_file.exists():
+                    errors.append(f"fail2ban contract: missing filter file {filter_file.name}")
+            if not action_name:
+                errors.append(f"fail2ban contract: {jail_file.name} has no action")
+            else:
+                action_file = action_dir / f"{action_name}.conf"
+                if not action_file.exists():
+                    errors.append(f"fail2ban contract: missing action file {action_name}.conf")
+                else:
+                    action_text = action_file.read_text()
+                    if "chain_hook = forward" not in action_text:
+                        errors.append(f"fail2ban contract: {action_name}.conf does not hook forward chain")
+                    if "meta l4proto \\{ tcp, udp \\}" not in action_text.replace("\n", " "):
+                        errors.append(f"fail2ban contract: {action_name}.conf does not drop both TCP and UDP")
+
         if errors:
             print("Caddy integration test FAILED:", file=sys.stderr)
             for err in errors:
                 print(f"  - {err}", file=sys.stderr)
             return 1
         print(f"Caddy integration OK: {len(hosts)} hosts, {request_count} requests, "
-              f"{len(dials)} mock upstreams, routing/auth/header spoof checks passed")
+              f"{len(dials)} mock upstreams, routing/auth/header/fail2ban checks passed")
         return 0
     finally:
         docker("rm", "-f", container)
