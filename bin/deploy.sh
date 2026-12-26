@@ -38,7 +38,6 @@ changed="$(git diff --name-only "$PREV" HEAD || true)"
 reload_config=0
 rebuild=0
 container_changed=0
-analytics_changed=0
 for f in $changed; do
 	case "$f" in
 		# Caddy applies log-output changes to an existing file only on a
@@ -47,32 +46,19 @@ for f in $changed; do
 		Caddyfile|sites/*|snippets/*) reload_config=1 ;;
 		Dockerfile) rebuild=1 ;;
 		compose.yaml|compose.yml) container_changed=1 ;;
-		stacks/analytics/compose.yaml|stacks/analytics/compose.override.yaml)
-			analytics_changed=1 ;;
 		*) ;;
 	esac
 done
 # A missing container (first run, or after `down`) must be created, not reloaded.
 docker compose ps -q caddy | grep -q . || container_changed=1
 
-analytics_compose() {
-	docker compose \
-		-f stacks/analytics/compose.yaml \
-		-f stacks/analytics/compose.override.yaml \
-		"$@"
-}
-
 apply() {
 	if [ "$rebuild" -eq 1 ] || [ "$container_changed" -eq 1 ]; then
-		docker compose up -d --wait || return 1
+		docker compose up -d --wait
 	elif [ "$reload_config" -eq 1 ]; then
 		docker compose exec -T caddy caddy reload \
 			--address 127.0.0.1:2019 \
-			--config /etc/caddy/Caddyfile --adapter caddyfile || return 1
-	fi
-	if [ "$analytics_changed" -eq 1 ]; then
-		analytics_compose pull >/dev/null || return 1
-		analytics_compose up -d --wait --wait-timeout 180 || return 1
+			--config /etc/caddy/Caddyfile --adapter caddyfile
 	fi
 }
 

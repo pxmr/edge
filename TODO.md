@@ -30,8 +30,8 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
       Authelia while keeping public collect endpoints working (needs
       `auth.unrom.com` DNS/cookie domain or an alternate gate).
 - [ ] **Pin remaining production images:** replace `:latest` on unrom,
-      namecada and veodee with digests (analytics is pinned); enable Renovate
-      for `edge` and gate digest bumps on review/merge.
+      namecada, veodee and analytics with digests; enable Renovate for `edge`
+      and gate digest bumps on review/merge.
 - [ ] **Backups and restore:** add `backup.sh`, a tested restore procedure and
       a schedule (explicitly deferred earlier; covers Immich, Seafile, Authelia,
       Umami and other stateful data).

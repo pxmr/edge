@@ -29,6 +29,8 @@ alert() {
 }
 
 # stack <name> <repo-dir> <compose args...>
+# repo-dir "-" skips git pull; used for manifests owned by edge and pulled by
+# edge-deploy.timer.
 stack() {
 	name=$1
 	dir=$2
@@ -41,18 +43,21 @@ stack() {
 	fi
 
 	echo "==> $name"
-	if [ ! -d "$dir" ]; then
-		echo "missing $dir" >&2
-		fail=1
-		return
-	fi
+	prev=""
+	if [ "$dir" != "-" ]; then
+		if [ ! -d "$dir" ]; then
+			echo "missing $dir" >&2
+			fail=1
+			return
+		fi
 
-	prev=$(git -C "$dir" rev-parse HEAD 2>/dev/null || echo "")
-	if ! git -C "$dir" pull --ff-only --quiet; then
-		echo "git pull failed for $name (dirty or diverged?)" >&2
-		alert "edge apps: git pull failed for $name on $(hostname)"
-		fail=1
-		return
+		prev=$(git -C "$dir" rev-parse HEAD 2>/dev/null || echo "")
+		if ! git -C "$dir" pull --ff-only --quiet; then
+			echo "git pull failed for $name (dirty or diverged?)" >&2
+			alert "edge apps: git pull failed for $name on $(hostname)"
+			fail=1
+			return
+		fi
 	fi
 
 	# Remember what is running now, so a failed apply can be rolled back even
@@ -110,5 +115,8 @@ stack namecada /srv/namecada/apps/site \
 stack veodee /srv/veodee/deploy \
 	-f /srv/veodee/deploy/compose.yaml \
 	-f /srv/veodee/deploy/compose.override.yaml
+stack analytics - \
+	-f /srv/edge/stacks/analytics/compose.yaml \
+	-f /srv/edge/stacks/analytics/compose.override.yaml
 
 [ "$fail" -eq 0 ]

@@ -61,16 +61,16 @@ never started for six days.
 
 Updates now come from `systemd/edge-apps.timer`, which runs
 `bin/app-deploy.sh` every five minutes for the stateless stacks (`unrom`,
-`namecada`, `veodee`). It pulls the repo and images, recreates health-gated,
-and alerts. A failed apply retags the previous images, rolls the compose commit
-back, and freezes the stack until `~/.cache/edge-apps/frozen-<stack>` is
-removed, so a bad `:latest` does not retry every five minutes. It is a normal
-host script using the docker CLI; no container holds the Docker socket.
-`nohonu` and `umami` stay manual because their upgrades can migrate data.
-`analytics` is deployed from this repository's `stacks/analytics/compose.yaml`
-by `edge-deploy.timer`: a compose change (including a Renovate digest bump)
-pulls and recreates the stack health-gated, with the same commit rollback if
-apply fails.
+`namecada`, `veodee`, `analytics`). It pulls the repo and images, recreates
+health-gated, and alerts. A failed apply retags the previous images, rolls the
+compose commit back, and freezes the stack until
+`~/.cache/edge-apps/frozen-<stack>` is removed, so a bad `:latest` does not
+retry every five minutes. It is a normal host script using the docker CLI; no
+container holds the Docker socket. The `analytics` manifest lives in this
+repository and is pulled by `edge-deploy.timer`, so its stack entry skips the
+per-stack git pull while still using the same pull, health gate, rollback and
+freeze path. `nohonu` and `umami` stay manual because their upgrades can
+migrate data.
 
 All application services join the external `edge` network. Only Caddy publishes
 ports `80` and `443`; the `127.0.0.1:3000`/`:3001` binds on unrom are debugging

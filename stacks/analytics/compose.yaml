@@ -3,9 +3,9 @@ name: analytics
 
 services:
   app:
-    # Published by the analytics CI workflow; keep the tag for Renovate and
-    # pin the digest for reproducible deploys.
-    image: ghcr.io/pxmr/analytics:latest@sha256:a92ebf3c601413f6f67552cfbd517784928dad84b6f54f845094ad82e0016206
+    # Published by the analytics CI workflow; pulled and health-gated by
+    # edge-apps.timer like the other stateless app stacks.
+    image: ghcr.io/pxmr/analytics:latest
     container_name: analytics-app
     environment:
       DB: /data/analytics.db
