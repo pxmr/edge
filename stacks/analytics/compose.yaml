@@ -1,5 +1,4 @@
-# Analytics UI + API. The collector is a separate one-shot systemd job; this
-# stack only reads the `view` DB refreshed from Umami.
+# Analytics UI + API. Reads the `view` DB refreshed from Umami.
 name: analytics
 
 services:
