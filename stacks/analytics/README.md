@@ -80,8 +80,11 @@ docker compose up -d --wait
 ```
 
 The GHCR workflow publishes `ghcr.io/pxmr/analytics` with `sha-*` and `latest`
-tags; `compose.yaml` pins the digest of the deployed commit. To update, change
-the digest there and recreate the stack.
+tags; `compose.yaml` pins the `latest` tag plus the digest of the deployed
+commit. Renovate opens digest bump PRs against this repository. `edge-deploy`
+pulls the repo, validates, then pulls and recreates this stack when the compose
+files change, rolling back to the previous commit if apply fails. Manual
+recreate is only needed for the first install or an emergency.
 
 The first refresh creates the DB:
 

@@ -36,7 +36,7 @@ the deployment layer:
 | uptime-kuma | `/srv/edge/stacks/kuma` (compose versioned in `stacks/kuma/`) | `uptime-kuma` | `kuma_data` | none |
 | seafile   | `/srv/edge/stacks/seafile` (compose versioned in `stacks/seafile/`) | `seafile`, `seadoc`, `db` (`seafile-mysql`), `redis` (`seafile-redis`) | `/opt/seafile-data`, `/opt/seadoc-data`, `/opt/seafile-mysql/db` | `/opt/seafile/.env` |
 | immich    | `/srv/edge/stacks/immich` (compose versioned in `stacks/immich/`) | `immich-server`, `immich-machine-learning`, `redis`, `database` (`immich_postgres`) | `/srv/immich/library`, `/srv/immich/postgres`, `/srv/immich/model-cache` | `/srv/immich/.env` |
-| analytics | `/srv/analytics` (source, local image), collector image `ghcr.io/pxmr/analytics-collector` | `analytics-app` UI/API, `analytics-collector` timer | `/var/lib/analytics` (collector DB/raw/key, `view/analytics.db`) | GHCR pull credentials if the packages are private |
+| analytics | `/srv/edge/stacks/analytics` (compose versioned), `/srv/analytics` (refresh scripts), collector image `ghcr.io/pxmr/analytics-collector` | `analytics-app` UI/API, `analytics-collector` timer | `/var/lib/analytics` (collector DB/raw/key, `view/analytics.db`) | GHCR pull credentials if the packages are private |
 | opencode  | host process (systemd, documented in `docs/opencode.md`) | `opencode serve` | `~/.local/share/opencode` (sessions, provider auth) | `/etc/opencode/server.env` |
 | karakeep  | `/srv/edge/stacks/karakeep` (compose versioned in `stacks/karakeep/`) | `web`, `chrome`, `meilisearch`, `ollama` | `/srv/karakeep/data`, `/srv/karakeep/meilisearch`, `/srv/karakeep/ollama`; local backups in `/var/backups/karakeep` | `/srv/karakeep/.env` |
 
@@ -69,6 +69,10 @@ back, and freezes the stack until `~/.cache/edge-apps/frozen-<stack>` is
 removed, so a bad `:latest` does not retry every five minutes. It is a normal
 host script using the docker CLI; no container holds the Docker socket.
 `nohonu` and `umami` stay manual because their upgrades can migrate data.
+`analytics` is deployed from this repository's `stacks/analytics/compose.yaml`
+by `edge-deploy.timer`: a compose change (including a Renovate digest bump)
+pulls and recreates the stack health-gated, with the same commit rollback if
+apply fails.
 
 All application services join the external `edge` network. Only Caddy publishes
 ports `80` and `443`; the `127.0.0.1:3000`/`:3001` binds on unrom are debugging

@@ -4,8 +4,9 @@ name: analytics
 
 services:
   app:
-    # Published by the analytics CI workflow; pin the image digest.
-    image: ghcr.io/pxmr/analytics@sha256:ad0b6b59533d05e0a63cc5ecd99e43feed7fb4deec2187403f3cb8bbb8519e4b
+    # Published by the analytics CI workflow; keep the tag for Renovate and
+    # pin the digest for reproducible deploys.
+    image: ghcr.io/pxmr/analytics:latest@sha256:a92ebf3c601413f6f67552cfbd517784928dad84b6f54f845094ad82e0016206
     container_name: analytics-app
     environment:
       DB: /data/analytics.db

@@ -54,3 +54,7 @@ docker run --rm \
 python3 bin/caddy_policy.py --compiled "$COMPILED" --policy caddy-policy.json
 
 docker compose config -q
+docker compose \
+	-f stacks/analytics/compose.yaml \
+	-f stacks/analytics/compose.override.yaml \
+	config -q
