@@ -47,6 +47,8 @@ and hand-installed copies of the systemd units.
 | `www.veodee.com`  | 301 → `veodee.com`                                            |
 | `namecada.com`    | `namecada:80` (static download page)                          |
 | `www.namecada.com`| 301 → `namecada.com`                                          |
+| `hardvoxel.com`   | `hardvoxel-web:3000` (`noindex`)                              |
+| `www.hardvoxel.com` | 301 → `hardvoxel.com`                                        |
 | `stats.unrom.com` | `umami:3000` (`noindex`)                                      |
 | `logs.unrom.com`  | static `stats-report` volume, basic auth (`noindex`)          |
 | `auth.prmcn.dynv6.net` | `authelia:9091` (SSO + MFA portal)                            |
