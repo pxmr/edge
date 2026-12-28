@@ -1,9 +1,10 @@
 # authelia — self-hosted SSO + MFA gate for the admin UIs behind Caddy.
 #
-# Live host pieces outside the repo:
+# Live host pieces:
 #   secrets:   /etc/edge/authelia.env (session/encryption/reset secrets)
 #   users:     /srv/authelia/users_database.yml (Argon2 hashes, mode 600)
-#   config:    copy of configuration.yml in /srv/authelia (source of truth here)
+#   config:    stacks/authelia/configuration.yml (source of truth here)
+#   data:      /srv/authelia/data (sqlite DB, notifications)
 #
 # Only the proxy shares the default network with authelia. Redis lives on the
 # internal-only network so no other container can reach it.
