@@ -72,6 +72,7 @@ import http.server
 import json
 import threading
 import time
+import urllib.parse
 
 PORTS = json.load(open("/mock/ports.json"))
 LOG = "/mock/requests.log"
@@ -123,7 +124,7 @@ def make_handler(service):
                 return
             if headers.get("x-test-login-fail", "").lower() == "yes":
                 status = None
-                if service == "immich-server:2283" and path_only == "/api/auth/login":
+                if service == "immich-server:2283" and urllib.parse.unquote(path_only).lower().rstrip("/") == "/api/auth/login":
                     status = 401
                 elif service == "seafile:80" and path_only == "/api2/auth-token/":
                     status = 400
@@ -735,6 +736,10 @@ def run_suite(image, policy_path):
         login_failures = [
             ("immich.prmcn.dynv6.net", "/api/auth/login", "POST", 401,
              {"X-Test-Login-Fail": "yes", "Content-Type": "application/json"}),
+            ("immich.prmcn.dynv6.net", "/API/AUTH/LOGIN", "POST", 401,
+             {"X-Test-Login-Fail": "yes", "Content-Type": "application/json"}),
+            ("immich.prmcn.dynv6.net", "/api/auth/%6cogin", "POST", 401,
+             {"X-Test-Login-Fail": "yes", "Content-Type": "application/json"}),
             ("seafile.prmcn.dynv6.net", "/api2/auth-token/", "POST", 400,
              {"X-Test-Login-Fail": "yes"}),
             ("seafile.prmcn.dynv6.net", "/api2/client-login/", "POST", 403,
@@ -810,6 +815,8 @@ def run_suite(image, policy_path):
         # match the repo fail2ban filters (and negative lines do not).
         contract_checks = [
             ("immich.prmcn.dynv6.net", "caddy-immich.conf", 401, "/api/auth/login", 1),
+            ("immich.prmcn.dynv6.net", "caddy-immich.conf", 401, "/API/AUTH/LOGIN", 1),
+            ("immich.prmcn.dynv6.net", "caddy-immich.conf", 401, "/api/auth/%6cogin", 1),
             ("seafile.prmcn.dynv6.net", "caddy-seafile.conf", 400, "/api2/auth-token/", 1),
             ("seafile.prmcn.dynv6.net", "caddy-seafile.conf", 403, "/api2/client-login/", 1),
             ("opencode.prmcn.dynv6.net", "caddy-opencode.conf", 401, "/api/info", 2),
