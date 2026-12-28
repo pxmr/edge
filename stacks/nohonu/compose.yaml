@@ -1,0 +1,69 @@
+# nohonu — adapted from the app repository's deploy/compose.yaml plus its
+# compose.override.yaml for the target edge-owned stack layout.
+#
+# Differences from the app repo manifest:
+#   - default compose network (`nohonu_default`) with aliases nohonu-web /
+#     nohonu-backend; no shared edge network
+#   - override hardening inlined (cap_drop ALL, web nginx cap_adds,
+#     no-new-privileges, backend user node)
+#   - explicit named volume `nohonu_nohonu_data` preserves live data
+#   - published image pins only
+name: nohonu
+
+services:
+  web:
+    image: ${NOHONU_WEB_IMAGE:-ghcr.io/pxmr/nohonu-web:sha-82ca9e2@sha256:978afc7d13aceec240658aaa0ebbbbd502f0f244dad091458a11a398ee8feb8e}
+    networks:
+      default:
+        aliases:
+          - nohonu-web
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+      - SETUID
+      - SETGID
+      - CHOWN
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  backend:
+    image: ${NOHONU_BACKEND_IMAGE:-ghcr.io/pxmr/nohonu-backend:sha-82ca9e2@sha256:45fa734d2a535a1a352cf032d81dd0bca9b1dbe478a017194d053c79da9973e6}
+    environment:
+      PORT: "8080"
+      SITES_DIR: /data/sites
+      DATABASE_URL: file:/data/nohonu.db
+      SUBDOMAIN_BASE: nohonu.com
+      COMMIT_SHA: ${COMMIT_SHA:-unknown}
+    volumes:
+      - nohonu_data:/data
+    networks:
+      default:
+        aliases:
+          - nohonu-backend
+    user: node
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -O /dev/null http://127.0.0.1:8080/health || exit 1
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  nohonu_data:
+    name: nohonu_nohonu_data

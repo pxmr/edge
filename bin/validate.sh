@@ -57,6 +57,7 @@ docker compose config -q
 docker compose -f stacks/unrom/compose.yaml config -q
 docker compose -f stacks/namecada/compose.yaml config -q
 docker compose -f stacks/veodee/compose.yaml config -q
+docker compose -f stacks/nohonu/compose.yaml config -q
 docker compose \
 	-f stacks/analytics/compose.yaml \
 	-f stacks/analytics/compose.override.yaml \
