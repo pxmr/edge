@@ -29,7 +29,6 @@ the deployment layer:
 | veodee    | `/srv/veodee`         | `veodee`                       | none                                                                            | not yet inventoried                          |
 | namecada  | `/srv/namecada`       | `namecada`                     | none                                                                            | none                                         |
 | hardvoxel | `/srv/hardvoxel`      | `hardvoxel-web`                | none                                                                            | none                                         |
-| platformer| `/home/debian/git/platformer` | `platformer-web`       | none                                                                            | none                                         |
 | netdata   | `/srv/edge/stacks/netdata` (compose versioned in `stacks/netdata/`) | `netdata` | `netdata_config`, `netdata_lib`, `netdata_cache` | none |
 | doku      | `/srv/edge/stacks/doku` (compose versioned in `stacks/doku/`) | `doku` | none (scan cache in tmpfs) | none |
 | beszel    | `/srv/edge/stacks/beszel` (compose versioned in `stacks/beszel/`) | `beszel`, `beszel-agent` | `beszel_data`, `beszel_agent_data`, `beszel_socket` | `/etc/edge/beszel-agent.env` (`KEY` for the agent, deploy-user owned) |
@@ -46,10 +45,9 @@ it publishes an image and can join `bin/app-deploy.sh`.
 `/etc/systemd/system` also holds `umami-retention.timer` and an unversioned
 `umami-backup.timer`; neither is installed from this repository yet.
 
-Two live deltas are easy to miss. `/srv/unrom/deploy/compose.override.yaml` is
+One live delta is easy to miss. `/srv/unrom/deploy/compose.override.yaml` is
 untracked and carries the `edge` aliases plus the bundled-Caddy disable, so the
-unrom repository alone cannot reproduce the live route. And `platformer` runs
-from `/home/debian/git/platformer`, not `/srv`.
+unrom repository alone cannot reproduce the live route.
 
 ### App updates
 
@@ -96,7 +94,6 @@ edge/
     nohonu/compose.yaml
     veodee/compose.yaml
     namecada/compose.yaml
-    platformer/compose.yaml
   docs/deployment.md
   docs/security.md
   host/sshd/

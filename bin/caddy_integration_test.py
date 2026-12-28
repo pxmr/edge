@@ -663,13 +663,13 @@ def run_suite(image, policy_path):
         # Malformed/ambiguous HTTP requests must be rejected before reaching upstreams.
         raw_cases = [
             ("conflicting CL+TE",
-             b"POST / HTTP/1.1\r\nHost: platformer.prmcn.dynv6.net\r\n"
+             b"POST / HTTP/1.1\r\nHost: hardvoxel.com\r\n"
              b"Content-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n"),
             ("duplicate Content-Length",
-             b"POST / HTTP/1.1\r\nHost: platformer.prmcn.dynv6.net\r\n"
+             b"POST / HTTP/1.1\r\nHost: hardvoxel.com\r\n"
              b"Content-Length: 4\r\nContent-Length: 5\r\n\r\nabcd"),
             ("malformed header",
-             b"GET / HTTP/1.1\r\nHost: platformer.prmcn.dynv6.net\r\nBadHeader\r\n\r\n"),
+             b"GET / HTTP/1.1\r\nHost: hardvoxel.com\r\nBadHeader\r\n\r\n"),
         ]
         for label, payload in raw_cases:
             before = recorder.snapshot()
@@ -707,7 +707,7 @@ def run_suite(image, policy_path):
 
         # Upstream connection failure must return 502, not fall back to another route.
         before = recorder.snapshot()
-        status, _, _ = http_request(port, "platformer.prmcn.dynv6.net", "/", "GET", {"X-Test-Upstream": "abort"})
+        status, _, _ = http_request(port, "hardvoxel.com", "/", "GET", {"X-Test-Upstream": "abort"})
         request_count += 1
         records = recorder.since(before)
         if status != 502:

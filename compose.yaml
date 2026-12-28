@@ -128,9 +128,9 @@ services:
 
 # The shared network is created once on the host:
 #   docker network create edge
-# The proxy keeps an address on it (172.20.0.250) for the opencode ufw rule
-# and for platformer; every other public app lives on its own compose default
-# network below, joined only by the proxy.
+# The proxy keeps an address on it (172.20.0.250) for the opencode ufw rule;
+# every other public app lives on its own compose default network below,
+# joined only by the proxy.
 networks:
   edge:
     external: true

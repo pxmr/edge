@@ -59,8 +59,6 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
       nohonu, namecada, veodee and hardvoxel into their app repos; copy/adapt
       unrom's compose including the override into `stacks/unrom/compose.yaml`
       and disable bundled Caddy.
-- [ ] **Platformer isolation:** move platformer off the shared `edge` network
-      and fix its stale saved compose path (`/home/debian/git/platformer`).
 - [ ] **Secrets consolidation:** move app secrets to `/etc/edge/<stack>.env`
       with `.env.example` templates; remove stale envs such as
       `/opt/seafile/.env` and `/home/debian/docker/immich/.env` if unused; and
