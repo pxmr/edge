@@ -13,11 +13,12 @@
 (logging) {
 	log {
 		output file /var/log/caddy/{args[0]}.log {
-			# Roll by size, then keep by age: 30 days, no file-count cap
-			# (roll_keep -1 disables the default keep-10 limit, which would
-			# otherwise drop files before they are 30 days old).
-			roll_size 100MiB
-			roll_keep -1
+			# Bound total size as well as age: at most 30 rolled files per
+			# site, each at most 20MiB (~620MiB/site worst case). Quiet sites
+			# still keep 30 daily files; busy sites roll sooner and retain
+			# fewer days.
+			roll_size 20MiB
+			roll_keep 30
 			roll_keep_for 720h
 			# roll_keep_for only prunes when a new file is created, so rotate
 			# daily; otherwise a quiet site never rotates and keeps everything.

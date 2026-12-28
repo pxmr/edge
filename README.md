@@ -325,9 +325,10 @@ filtered (query strings excepted — they are dropped so tokens never hit disk).
   The `*.nohonu.com` block and the `https://` catch-all serve other
   people's sites, and `stats.unrom.com` would duplicate Umami's own data, so they
   are excluded.
-- **Retention.** 30 days, by age (`roll_keep_for 720h`), not by file count.
-  `roll_size 100MiB` bounds each file, not the volume: total size grows with
-  traffic, so watch the `edge_access-logs` volume on a busy or attacked host.
+- **Retention.** Up to 30 days by age (`roll_keep_for 720h`), bounded per site
+  by `roll_size 20MiB` and `roll_keep 30`: at most about 620MiB per site and
+  ~5.6GiB across the nine logged hosts. Quiet sites keep 30 daily files; busy
+  sites roll sooner and retain fewer days.
 - **Why both numbers exist.** Umami only sees clients that run JavaScript, so
   non-JS bots are invisible and headless browsers count as humans. The access
   log is the complete request stream; the two numbers are never summed.
