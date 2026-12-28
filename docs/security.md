@@ -114,11 +114,12 @@ It runs in a hardened container as uid/gid `1001:1001` with `cap_drop: ALL`,
 socket, no host namespaces, and no bind mount outside `/home/opencode` (mode
 `700`). Caddy reaches it as `opencode:4096` only over `opencode_default`; it
 publishes no host port and the old host-gateway ufw rule is removed. Its blast
-radius is still `/home/opencode`: repos, toolchains, provider credentials,
-`gh_token`, and client SSH keys. Treat the public vhost as a privileged
-console: TLS, a 48-character Basic-auth password, and the fail2ban jail protect
-it; there is no MFA. A separate VM with narrowly scoped credentials would add a
-kernel boundary if stronger containment is needed.
+radius is `/home/opencode`: repos, toolchains and OpenCode model-provider auth.
+The GitHub PAT and SSH client keys were removed; only the model auth and the
+public vhost Basic-auth password remain as credentials. Treat the public vhost
+as a privileged console: TLS, a 48-character Basic-auth password, and the
+fail2ban jail protect it; there is no MFA. A separate VM would add a kernel
+boundary if stronger containment is needed.
 
 ## App updates
 

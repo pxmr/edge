@@ -13,11 +13,10 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
 
 ## Residual risks (prioritized work queue)
 
-- [ ] **OpenCode credential scoping:** review/narrow the agent's GitHub PAT,
-      remove unused SSH keys (`rsync_b`, `unrom_agent_signing`) if no longer
-      needed, and consider a separate VM if kernel-level isolation is wanted.
-      The container already removes host namespace/filesystem access and the
-      host-gateway network route.
+- [ ] **OpenCode kernel isolation (optional):** consider a separate VM if
+      kernel-level isolation is wanted. The container already removes host
+      namespace/filesystem/network access, and GitHub PAT/SSH credentials have
+      been stripped; only model auth and the Basic-auth password remain.
 - [ ] **Review app-auth exceptions:** Immich, Seafile, Karakeep and OpenCode
       bypass Authelia SSO/MFA and protect themselves. Review whether any can
       add MFA/SSO or document the risk acceptance and compensating controls.
@@ -105,6 +104,9 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
       no-new-privileges, `/home/opencode` bind mount, no host port/ufw
       exception), preserving existing state and stopping/disabling the host
       `opencode.service`.
+- [x] Strip OpenCode/debian GitHub PAT and SSH client keys (`github`,
+      `rsync_b`, `unrom_agent_signing`), stale signing config, old env copy and
+      credential-bearing backups; keep only model auth and Basic-auth password.
 - [x] Split Umami: public collector paths on `stats.unrom.com`, admin UI
       `umami.prmcn.dynv6.net` behind Authelia; fresh-DB admin password guard
       (`stacks/umami/`).

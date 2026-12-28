@@ -1,7 +1,7 @@
 # OpenCode coding agent on metal, moved off the host process into a hardened
 # container. It keeps the existing /home/opencode state (repos, toolchains,
-# session DB, provider auth, SSH keys) and runs on its own compose network so
-# only Caddy can reach it.
+# session DB, provider auth) and runs on its own compose network so only Caddy
+# can reach it. GitHub PAT and SSH client keys were intentionally removed.
 #
 # Manual/stateful stack: stop the old opencode.service before starting this
 # container (two OpenCode processes on one SQLite database corrupt it).

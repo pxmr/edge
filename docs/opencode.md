@@ -35,10 +35,11 @@ header.
 - `stacks/opencode/Dockerfile` — Debian 13 slim (digest-pinned) plus common
   CLI tools and the `opencode` uid/gid 1001 user. The binary and toolchains live
   in `/home/opencode` and are bind-mounted read-write into the container.
-- `/home/opencode` — mode `700`, owner `1001:1001`; holds the 10 git repos
-  (including any unpushed commits), `.local/opt` toolchains, `.opencode/bin/opencode`,
-  `.config/opencode` (skills, `gh_token`, `opencode.jsonc`), `.local/share/opencode`
-  (SQLite sessions and provider auth), SSH keys and shell state.
+- `/home/opencode` — mode `700`, owner `1001:1001`; holds the 10 git repos,
+  `.local/opt` toolchains, `.opencode/bin/opencode`, `.config/opencode`
+  (skills, `opencode.jsonc`), `.local/share/opencode` (SQLite sessions and
+  model-provider auth) and shell state. The GitHub PAT and SSH client keys were
+  intentionally removed; no GitHub push/pull credentials live on the VPS.
 - `/etc/edge/opencode.env` — `debian:debian` `600`; supplied as the container
   env file (the entrypoint exits if `OPENCODE_PASSWORD` is empty).
 - Container hardening: non-root `1001:1001`, `cap_drop: ALL`,
@@ -133,9 +134,10 @@ sudo ss -ltn | grep 4096                                                        
   revocation beyond rotating the password. A custom-header extra gate broke the
   desktop UI/browser pairing (clients cannot set custom headers), so it was
   reverted.
-- **The agent still holds credentials by design.** `/home/opencode` contains
-  the repos, toolchains, `gh_token`, SSH keys and provider auth. Isolating the
-  workload does not by itself scope those credentials.
+- **Model provider auth remains.** `/home/opencode` contains the repos and
+  toolchains plus OpenCode's model-provider auth (and the server Basic-auth
+  password is in the container env). GitHub PATs and SSH client keys are
+  removed; the local clones are no longer push/pull capable.
 - **The container shares the host kernel.** It prevents host namespace/filesystem
   access and removes the host-gateway route, but a kernel escape would reach
   host credentials; a separate VM with scoped credentials is the stronger
