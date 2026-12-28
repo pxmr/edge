@@ -10,6 +10,6 @@ target stack layout.
 - `cap_drop: ALL` and `no-new-privileges` are inlined.
 - Bundled Caddy and freshdock are omitted; edge's Caddy is the only proxy.
 
-The live host still runs the stack from `/srv/unrom` until the wider
-stack-layout cutover; this manifest is validated by `bin/architecture_model.py`
-but not deployed yet.
+The live host runs this edge-owned manifest (`docker compose up -d --wait` in
+this directory); `bin/app-deploy.sh` uses it without a per-stack git pull, and
+`.github/workflows/pin-unrom.yml` opens digest-pin PRs for it.

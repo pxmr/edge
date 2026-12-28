@@ -9,7 +9,7 @@
 #   - override hardening is inlined (default network aliases, cap_drop ALL,
 #     no-new-privileges)
 #
-# Live host still runs from /srv/unrom until the stack-layout cutover.
+# Live host runs this edge-owned manifest (cut over from /srv/unrom).
 name: unrom
 
 services:
