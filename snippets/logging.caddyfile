@@ -9,7 +9,8 @@
 #
 # Nothing is filtered or sampled here, because non-JS clients never reach the
 # Umami beacon — this stream is the only complete record of traffic. Classify
-# it when reading, never when writing.
+# it when reading, never when writing. The per-site file-count cap bounds the
+# volume's worst-case size regardless of request flood.
 (logging) {
 	log {
 		output file /var/log/caddy/{args[0]}.log {
