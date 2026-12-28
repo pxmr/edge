@@ -44,14 +44,14 @@ it publishes an image and can join `bin/app-deploy.sh`.
 `/etc/systemd/system` also holds `umami-retention.timer` and an unversioned
 `umami-backup.timer`; neither is installed from this repository yet.
 
-One live delta is easy to miss. `/srv/unrom/deploy/compose.override.yaml` is
-untracked and carries the `edge` aliases plus the bundled-Caddy disable, so the
-unrom repository alone cannot reproduce the live route.
+The host-side `compose.override.yaml` files for `unrom`, `namecada`, `veodee`,
+`nohonu` and `hardvoxel` are versioned in their app repositories, alongside
+each compose file.
 
 ### App updates
 
 `freshdock` was removed on 2026-11-23: the containers were deleted and each
-stack's untracked `compose.override.yaml` disables its profile, so a
+stack's versioned `compose.override.yaml` disables its profile, so a
 `--profile deploy` cannot bring it back. Four per-stack instances had been
 racing host-wide, and an interrupted recreate left `nohonu-backend` created but
 never started for six days.

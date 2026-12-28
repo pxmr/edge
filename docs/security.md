@@ -123,7 +123,7 @@ allows `172.20.0.250` (the proxy) to port 4096 only.
 ## App updates
 
 `freshdock` was removed on 2026-11-23. The containers were deleted and each
-stack's untracked `compose.override.yaml` disables its profile. Updates for the
+stack's versioned `compose.override.yaml` disables its profile. Updates for the
 stateless stacks (`unrom`, `namecada`, `veodee`) now come from
 `systemd/edge-apps.timer` → `bin/app-deploy.sh`: a normal host script using the
 docker CLI, with no container holding the Docker socket. It pulls the repo and

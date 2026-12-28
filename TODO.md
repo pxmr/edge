@@ -46,10 +46,8 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 - [ ] **Seafile/Seadoc upgrade:** plan and test the major Seafile/Seadoc upgrade
       (currently `13.0.25`/old Seadoc); complete a tested restore before
       touching production.
-- [ ] **Version host-side overrides:** move `compose.override.yaml` for unrom,
-      nohonu, namecada, veodee and hardvoxel into their app repos; copy/adapt
-      unrom's compose including the override into `stacks/unrom/compose.yaml`
-      and disable bundled Caddy.
+- [ ] **Finish stack layout migration:** copy/adapt unrom's compose including
+      its override into `stacks/unrom/compose.yaml` and disable bundled Caddy.
 - [ ] **Secrets consolidation:** move app secrets to `/etc/edge/<stack>.env`
       with `.env.example` templates; remove stale envs such as
       `/opt/seafile/.env` and `/home/debian/docker/immich/.env` if unused; and
@@ -78,6 +76,8 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 
 ## Done (as of 2026-12-25)
 
+- [x] Version host-side compose overrides for unrom, namecada, veodee, nohonu
+      and hardvoxel in their app repositories.
 - [x] Split Umami: public collector paths on `stats.unrom.com`, admin UI
       `umami.prmcn.dynv6.net` behind Authelia; fresh-DB admin password guard
       (`stacks/umami/`).
