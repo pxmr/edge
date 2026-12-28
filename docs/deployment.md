@@ -77,9 +77,8 @@ the host and the proxy reaches it on the bridge gateway, scoped by ufw — see
 
 Umami's compose file (with pinned image digests) and retention job are versioned
 here under `stacks/umami/`, but the running host still uses copies in
-`/srv/umami` and `/etc/systemd/system`. Renovate can see and bump the digests
-here; applying a bump is a manual compose recreate because upgrades may migrate
-the database.
+`/srv/umami` and `/etc/systemd/system`. Digest bumps here are manual; applying
+one is a manual compose recreate because upgrades may migrate the database.
 
 ## Target layout
 
@@ -105,7 +104,6 @@ edge/
   bin/monitor.sh
   bin/backup.sh
   monitor.env.example
-  renovate.json
   systemd/edge-monitor.service
   systemd/edge-monitor.timer
   systemd/edge-deploy.service
@@ -152,9 +150,9 @@ rollback cannot fix an upstream outage, and a config that fails to load never
 replaces the running one. `systemd/edge-monitor.timer` runs the same checks on
 a schedule so a broken app is noticed without a deploy. `systemd/edge-deploy.timer`
 runs the deploy script itself every five minutes, making a merge the deploy;
-Renovate supplies the Caddy/GoAccess digest bumps, app image workflows open
-pin PRs for `unrom`/`namecada`/`veodee`, and `pin-analytics.yml` opens them for
-`analytics`. `systemd/edge-apps.timer` runs
+`pin-edge-images.yml` supplies the Caddy/GoAccess digest bumps, app image
+workflows open pin PRs for `unrom`/`namecada`/`veodee`, and `pin-analytics.yml`
+opens them for `analytics`. `systemd/edge-apps.timer` runs
 `bin/app-deploy.sh` for the stateless app stacks (pull, recreate health-gated,
 roll back a failed compose change, alert); stateful stacks stay manual.
 

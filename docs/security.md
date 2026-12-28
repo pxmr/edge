@@ -71,9 +71,10 @@ sudo fail2ban-client set opencode unbanip 192.0.2.123
 
 ## Proxy
 
-- Caddy and GoAccess are pinned by digest. Renovate (`renovate.json`) opens
-  digest-bump PRs, CI validates, and `edge-deploy.timer` applies a merge within
-  five minutes. Caddy is the only public listener.
+- Caddy and GoAccess are pinned by tag and digest. The scheduled
+  `pin-edge-images.yml` workflow opens digest-bump PRs; CI validates, and
+  `edge-deploy.timer` applies a merge within five minutes. Caddy is the only
+  public listener.
 - Caddy runs read-only, `cap_drop: ALL` + `NET_BIND_SERVICE`,
   `no-new-privileges`; the admin API listens on `127.0.0.1:2019` inside the
   container; secrets live outside the repo and the mounted tree.

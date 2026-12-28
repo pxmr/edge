@@ -1,0 +1,153 @@
+name: Pin edge images
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  pin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Resolve latest Caddy and GoAccess versions
+        id: resolve
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import urllib.request
+
+          def tags(repo):
+              names = []
+              url = f"https://hub.docker.com/v2/repositories/{repo}/tags?page_size=100&ordering=last_updated"
+              for _ in range(3):
+                  if not url:
+                      break
+                  with urllib.request.urlopen(url, timeout=30) as response:
+                      data = json.load(response)
+                  names.extend(tag["name"] for tag in data.get("results", []))
+                  url = data.get("next")
+              return names
+
+          def version_key(value):
+              parts = [int(part) for part in value.split(".")]
+              return tuple(parts + [0] * (3 - len(parts)))
+
+          caddy_versions = set()
+          for tag in tags("library/caddy"):
+              match = re.fullmatch(r"(\d+\.\d+\.\d+)-(?:alpine|builder)", tag)
+              if match:
+                  caddy_versions.add(match.group(1))
+          caddy = max(caddy_versions, key=version_key) if caddy_versions else ""
+
+          goaccess_versions = [
+              tag for tag in tags("allinurl/goaccess")
+              if re.fullmatch(r"\d+\.\d+(?:\.\d+)?", tag)
+          ]
+          goaccess = max(goaccess_versions, key=version_key) if goaccess_versions else ""
+
+          if not caddy or not goaccess:
+              raise SystemExit("could not resolve latest Caddy or GoAccess version")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+              handle.write(f"caddy={caddy}\ngoaccess={goaccess}\n")
+          PY
+
+      - name: Update pinned images
+        id: pin
+        env:
+          CADDY_VERSION: ${{ steps.resolve.outputs.caddy }}
+          GOACCESS_TAG: ${{ steps.resolve.outputs.goaccess }}
+        run: |
+          set -euo pipefail
+          builder_digest=$(docker buildx imagetools inspect "docker.io/library/caddy:${CADDY_VERSION}-builder" --format '{{.Manifest.Digest}}')
+          alpine_digest=$(docker buildx imagetools inspect "docker.io/library/caddy:${CADDY_VERSION}-alpine" --format '{{.Manifest.Digest}}')
+          goaccess_digest=$(docker buildx imagetools inspect "docker.io/allinurl/goaccess:${GOACCESS_TAG}" --format '{{.Manifest.Digest}}')
+          python3 - "$CADDY_VERSION" "$builder_digest" "$alpine_digest" "$GOACCESS_TAG" "$goaccess_digest" <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          caddy, builder_digest, alpine_digest, goaccess, goaccess_digest = sys.argv[1:]
+          dockerfile = pathlib.Path("Dockerfile")
+          text = dockerfile.read_text()
+          text, builder_count = re.subn(
+              r"(FROM caddy:)[^@\s]+-builder@sha256:[0-9a-f]+",
+              lambda m: f"{m.group(1)}{caddy}-builder@{builder_digest}",
+              text,
+              count=1,
+          )
+          text, alpine_count = re.subn(
+              r"(FROM caddy:)[^@\s]+-alpine@sha256:[0-9a-f]+",
+              lambda m: f"{m.group(1)}{caddy}-alpine@{alpine_digest}",
+              text,
+              count=1,
+          )
+          text, xcaddy_count = re.subn(
+              r"RUN xcaddy build v\d+\.\d+\.\d+",
+              f"RUN xcaddy build v{caddy}",
+              text,
+              count=1,
+          )
+          if (builder_count, alpine_count, xcaddy_count) != (1, 1, 1):
+              raise SystemExit("expected one Caddy pin in Dockerfile")
+          dockerfile.write_text(text)
+
+          compose = pathlib.Path("compose.yaml")
+          compose_text = compose.read_text()
+          compose_text, goaccess_count = re.subn(
+              r"(image: allinurl/goaccess:)[^@\s]+@sha256:[0-9a-f]+",
+              lambda m: f"{m.group(1)}{goaccess}@{goaccess_digest}",
+              compose_text,
+              count=1,
+          )
+          if goaccess_count != 1:
+              raise SystemExit("expected one GoAccess pin in compose.yaml")
+          compose.write_text(compose_text)
+          PY
+          docker compose config -q
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate updated pins
+        if: steps.pin.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          docker build -t edge-caddy .
+          auth_file=$(mktemp)
+          docker run --rm edge-caddy caddy hash-password --plaintext ci > "$auth_file"
+          STATS_AUTH_FILE="$auth_file" bin/validate.sh
+
+      - name: Open pin PR
+        if: steps.pin.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CADDY_VERSION: ${{ steps.resolve.outputs.caddy }}
+          GOACCESS_TAG: ${{ steps.resolve.outputs.goaccess }}
+        run: |
+          set -euo pipefail
+          branch="chore/pin-edge-images"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add Dockerfile compose.yaml
+          git commit -m "chore(edge): pin Caddy ${CADDY_VERSION} and GoAccess ${GOACCESS_TAG}"
+          git push --force origin "$branch"
+          if gh pr list --head "$branch" --state open --json number --jq '.[0].number' | grep -q .; then
+            echo "pin PR already open"
+          else
+            gh pr create --base main --head "$branch" \
+              --title "chore(edge): pin Caddy ${CADDY_VERSION} and GoAccess ${GOACCESS_TAG}" \
+              --body "Pins Caddy to ${CADDY_VERSION} and GoAccess to ${GOACCESS_TAG} by tag and digest."
+          fi
