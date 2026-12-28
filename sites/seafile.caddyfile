@@ -15,8 +15,3 @@ seafile.prmcn.dynv6.net {
 		reverse_proxy seafile:80
 	}
 }
-
-# drive.prmcn.dynv6.net: redirect
-drive.prmcn.dynv6.net {
-	redir https://seafile.prmcn.dynv6.net{uri} 308
-}

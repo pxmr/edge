@@ -63,9 +63,6 @@ and hand-installed copies of the systemd units.
 | `platformer.prmcn.dynv6.net` | `platformer-web:80` (static game, `noindex`)                   |
 | `karakeep.prmcn.dynv6.net` | `karakeep:3000`, Karakeep's own auth (`noindex`) |
 
-Legacy hostnames under `prmcn.dynv6.net` (`photos`, `drive`, `ns`, `status`,
-`kuma`, `oc`) redirect to the canonical hosts above.
-
 Which hostname belongs to which tenant is decided by the nohonu backend from
 the `Host` header. The proxy only maps names to services.
 

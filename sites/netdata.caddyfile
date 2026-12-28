@@ -5,8 +5,3 @@ netdata.prmcn.dynv6.net {
 	import auth_gate
 	reverse_proxy netdata:19999
 }
-
-# ns.prmcn.dynv6.net: redirect
-ns.prmcn.dynv6.net {
-	redir https://netdata.prmcn.dynv6.net{uri} 308
-}

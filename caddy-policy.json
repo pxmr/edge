@@ -264,26 +264,6 @@
         "X-Robots-Tag": "noindex"
       }
     },
-    "photos.prmcn.dynv6.net": {
-      "kind": "redirect",
-      "target": "https://immich.prmcn.dynv6.net",
-      "status": 308
-    },
-    "kuma.prmcn.dynv6.net": {
-      "kind": "redirect",
-      "target": "https://uptime-kuma.prmcn.dynv6.net",
-      "status": 308
-    },
-    "status.prmcn.dynv6.net": {
-      "kind": "redirect",
-      "target": "https://uptime-kuma.prmcn.dynv6.net",
-      "status": 308
-    },
-    "drive.prmcn.dynv6.net": {
-      "kind": "redirect",
-      "target": "https://seafile.prmcn.dynv6.net",
-      "status": 308
-    },
     "auth.prmcn.dynv6.net": {
       "kind": "proxy",
       "auth": "portal",
@@ -295,16 +275,6 @@
       "headers": {
         "X-Robots-Tag": "noindex, nofollow"
       }
-    },
-    "ns.prmcn.dynv6.net": {
-      "kind": "redirect",
-      "target": "https://netdata.prmcn.dynv6.net",
-      "status": 308
-    },
-    "oc.prmcn.dynv6.net": {
-      "kind": "redirect",
-      "target": "https://opencode.prmcn.dynv6.net",
-      "status": 308
     },
     "www.hardvoxel.com": {
       "headers_profile": "security_headers",
@@ -501,16 +471,13 @@
       "www.hardvoxel.com"
     ],
     "immich": [
-      "immich.prmcn.dynv6.net",
-      "photos.prmcn.dynv6.net"
+      "immich.prmcn.dynv6.net"
     ],
     "karakeep": [
       "karakeep.prmcn.dynv6.net"
     ],
     "kuma": [
-      "uptime-kuma.prmcn.dynv6.net",
-      "kuma.prmcn.dynv6.net",
-      "status.prmcn.dynv6.net"
+      "uptime-kuma.prmcn.dynv6.net"
     ],
     "logs": [
       "logs.unrom.com"
@@ -520,8 +487,7 @@
       "www.namecada.com"
     ],
     "netdata": [
-      "netdata.prmcn.dynv6.net",
-      "ns.prmcn.dynv6.net"
+      "netdata.prmcn.dynv6.net"
     ],
     "nohonu": [
       "nohonu.com",
@@ -530,15 +496,13 @@
       "*"
     ],
     "opencode": [
-      "opencode.prmcn.dynv6.net",
-      "oc.prmcn.dynv6.net"
+      "opencode.prmcn.dynv6.net"
     ],
     "platformer": [
       "platformer.prmcn.dynv6.net"
     ],
     "seafile": [
-      "seafile.prmcn.dynv6.net",
-      "drive.prmcn.dynv6.net"
+      "seafile.prmcn.dynv6.net"
     ],
     "umami": [
       "stats.unrom.com"

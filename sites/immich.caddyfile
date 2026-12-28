@@ -5,8 +5,3 @@ immich.prmcn.dynv6.net {
 	header X-Robots-Tag "noindex"
 	reverse_proxy immich-server:2283
 }
-
-# photos.prmcn.dynv6.net: redirect
-photos.prmcn.dynv6.net {
-	redir https://immich.prmcn.dynv6.net{uri} 308
-}

@@ -8,8 +8,3 @@ opencode.prmcn.dynv6.net {
 		flush_interval -1
 	}
 }
-
-# oc.prmcn.dynv6.net: redirect
-oc.prmcn.dynv6.net {
-	redir https://opencode.prmcn.dynv6.net{uri} 308
-}
