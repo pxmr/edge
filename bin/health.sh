@@ -34,7 +34,8 @@ check() {
 check nohonu.com /api/health 200
 check unrom.com /api/health 200
 check hardvoxel.com /docs 200
-check stats.unrom.com /api/heartbeat 200
+check stats.unrom.com /script.js 200
+check stats.unrom.com /login 404
 # The agent's API must reject anonymous callers; 200 here would mean auth is off.
 check opencode.prmcn.dynv6.net /api/info 401
 check karakeep.prmcn.dynv6.net /api/health 200

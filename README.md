@@ -49,7 +49,8 @@ and hand-installed copies of the systemd units.
 | `www.namecada.com`| 301 → `namecada.com`                                          |
 | `hardvoxel.com`   | `hardvoxel-web:3000` (`noindex`)                              |
 | `www.hardvoxel.com` | 301 → `hardvoxel.com`                                        |
-| `stats.unrom.com` | `umami:3000` (`noindex`)                                      |
+| `stats.unrom.com` | public collector paths only (`/script.js`, `/recorder.js`, `/api/send`, `/api/record`) → `umami:3000`; other paths 404 (`noindex`) |
+| `umami.prmcn.dynv6.net` | `umami:3000`, Authelia forward_auth (`noindex`)              |
 | `logs.unrom.com`  | static `stats-report` volume, basic auth (`noindex`)          |
 | `auth.prmcn.dynv6.net` | `authelia:9091` (SSO + MFA portal)                            |
 | `analytics.prmcn.dynv6.net` | `analytics:8787`, Authelia forward_auth (`noindex`)        |

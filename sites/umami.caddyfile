@@ -4,5 +4,20 @@ stats.unrom.com {
 	encode zstd gzip
 	import security_headers
 	header X-Robots-Tag "noindex, nofollow"
+	@path_rule0 path /script.js /recorder.js /api/send /api/record
+	handle @path_rule0 {
+		reverse_proxy umami:3000
+	}
+	handle {
+		respond 404
+	}
+}
+
+# umami.prmcn.dynv6.net: proxy, auth=authelia
+umami.prmcn.dynv6.net {
+	encode zstd gzip
+	import security_headers
+	header X-Robots-Tag "noindex, nofollow"
+	import auth_gate
 	reverse_proxy umami:3000
 }

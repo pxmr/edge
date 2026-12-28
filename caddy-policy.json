@@ -71,11 +71,22 @@
     ],
     "stats.unrom.com": [
       {
-        "path": "/api/heartbeat",
+        "path": "/script.js",
         "status": 200,
-        "json_equals": {
-          "ok": true
-        },
+        "headers_contains": {
+          "x-robots-tag": "noindex"
+        }
+      },
+      {
+        "path": "/login",
+        "status": 404,
+        "headers_contains": {
+          "x-robots-tag": "noindex"
+        }
+      },
+      {
+        "path": "/api/auth/login",
+        "status": 404,
         "headers_contains": {
           "x-robots-tag": "noindex"
         }
@@ -131,6 +142,18 @@
       "auth": "authelia",
       "upstreams": [
         "analytics:8787"
+      ],
+      "headers_profile": "security_headers",
+      "encode": true,
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow"
+      }
+    },
+    "umami.prmcn.dynv6.net": {
+      "kind": "proxy",
+      "auth": "authelia",
+      "upstreams": [
+        "umami:3000"
       ],
       "headers_profile": "security_headers",
       "encode": true,
@@ -266,7 +289,23 @@
       "encode": true,
       "headers": {
         "X-Robots-Tag": "noindex, nofollow"
-      }
+      },
+      "paths": [
+        {
+          "match": [
+            "/script.js",
+            "/recorder.js",
+            "/api/send",
+            "/api/record"
+          ],
+          "upstreams": [
+            "umami:3000"
+          ]
+        },
+        {
+          "respond": 404
+        }
+      ]
     },
     "logs.unrom.com": {
       "kind": "static",
@@ -467,7 +506,8 @@
       "seafile.prmcn.dynv6.net"
     ],
     "umami": [
-      "stats.unrom.com"
+      "stats.unrom.com",
+      "umami.prmcn.dynv6.net"
     ],
     "unrom": [
       "unrom.com",

@@ -412,8 +412,19 @@ def run_suite(image, policy_path):
             methods = ("GET", "POST")
             for path in generated_probe_paths(rules):
                 rule = expected_rule(rules, path)
-                if rule is None or not rule.get("upstreams"):
-                    errors.append(prefix + f"no expected upstream rule for {path!r}")
+                if rule is None or ("upstreams" not in rule and "respond" not in rule):
+                    errors.append(prefix + f"no expected rule for {path!r}")
+                    continue
+                if "respond" in rule:
+                    for method in methods:
+                        before = recorder.snapshot()
+                        status, _, _ = http_request(port, wire_host, path, method)
+                        request_count += 1
+                        records = recorder.since(before)
+                        if status != rule["respond"]:
+                            errors.append(prefix + f"{method} {path}: status {status} != {rule['respond']}")
+                        if records:
+                            errors.append(prefix + f"{method} {path}: reject rule reached upstream/auth {records}")
                     continue
                 expected_upstreams = list(rule["upstreams"])
                 for method in methods:

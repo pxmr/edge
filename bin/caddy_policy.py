@@ -310,7 +310,18 @@ def eval_handlers(handlers, path, method, ctx, auth_uri):
                 if key.lower() == "location" and values:
                     location = values[0]
                     break
-            return {"type": "redirect", "status": handler.get("status_code"), "location": location}
+            status = handler.get("status_code")
+            try:
+                status = int(status)
+            except (TypeError, ValueError):
+                pass
+            if location is not None or (isinstance(status, int) and 300 <= status < 400):
+                return {"type": "redirect", "status": status, "location": location}
+            return {
+                "type": "respond",
+                "status": status,
+                "auth": {"forward_auth": ctx["forward_auth"], "basic_auth": ctx["basic_auth"]},
+            }
         if kind == "file_server":
             return {"type": "static"}
         if kind == "subroute":
@@ -425,9 +436,23 @@ def validate_paths(host, entry, route, server, auth_cfg, errors):
         return 0
     expected_patterns = set()
     for i, rule in enumerate(rules):
-        if not isinstance(rule, dict) or not isinstance(rule.get("upstreams"), list) or not rule["upstreams"]:
-            errors.append(prefix + f"paths[{i}] must be an object with a non-empty upstreams list")
+        if not isinstance(rule, dict):
+            errors.append(prefix + f"paths[{i}] must be an object")
             continue
+        if "respond" in rule:
+            if any(key in rule for key in ("upstreams", "strip_prefix", "rewrite_uri")):
+                errors.append(prefix + f"paths[{i}]: respond cannot be combined with upstreams, strip_prefix, or rewrite_uri")
+            status = rule["respond"]
+            if isinstance(status, bool) or not isinstance(status, int) or not 400 <= status < 500:
+                errors.append(prefix + f"paths[{i}].respond must be a 4xx integer status")
+        else:
+            if not isinstance(rule.get("upstreams"), list) or not rule["upstreams"]:
+                errors.append(prefix + f"paths[{i}] must be an object with a non-empty upstreams list or a respond status")
+                continue
+            if "strip_prefix" in rule and not isinstance(rule["strip_prefix"], str):
+                errors.append(prefix + f"paths[{i}].strip_prefix must be a string")
+            if "rewrite_uri" in rule and not isinstance(rule["rewrite_uri"], str):
+                errors.append(prefix + f"paths[{i}].rewrite_uri must be a string")
         match = rule.get("match")
         if match is not None:
             if not isinstance(match, list) or not match or not all(isinstance(p, str) and p for p in match):
@@ -445,10 +470,6 @@ def validate_paths(host, entry, route, server, auth_cfg, errors):
                     errors.append(prefix + f"paths[{i}]: unsupported pattern {pattern!r}")
                     continue
                 expected_patterns.add(pattern)
-        if "strip_prefix" in rule and not isinstance(rule["strip_prefix"], str):
-            errors.append(prefix + f"paths[{i}].strip_prefix must be a string")
-        if "rewrite_uri" in rule and not isinstance(rule["rewrite_uri"], str):
-            errors.append(prefix + f"paths[{i}].rewrite_uri must be a string")
 
     if compiled_patterns != expected_patterns:
         missing = sorted(expected_patterns - compiled_patterns)
@@ -472,16 +493,25 @@ def validate_paths(host, entry, route, server, auth_cfg, errors):
             outcome = eval_handlers(route["raw"].get("handle") or [], path, method, ctx, auth_cfg["forward_auth_uri"])
             probe_count += 1
             label = f"{method} {path}"
+            expected_auth = {
+                "forward_auth": auth_mode == "authelia",
+                "basic_auth": auth_mode == "basic_auth",
+            }
+            if "respond" in expected_rule:
+                if outcome is None or outcome.get("type") != "respond":
+                    errors.append(prefix + f"{label}: expected respond {expected_rule['respond']}, got {outcome!r}")
+                    continue
+                if outcome.get("status") != expected_rule["respond"]:
+                    errors.append(prefix + f"{label}: respond status {outcome.get('status')} != {expected_rule['respond']}")
+                if outcome.get("auth") != expected_auth:
+                    errors.append(prefix + f"{label}: auth {outcome.get('auth')} != expected {expected_auth}")
+                continue
             if outcome is None or outcome.get("type") != "proxy":
                 errors.append(prefix + f"{label}: expected proxy outcome, got {outcome!r}")
                 continue
             expected_upstreams = sorted(set(expected_rule["upstreams"]))
             if sorted(outcome["upstreams"]) != expected_upstreams:
                 errors.append(prefix + f"{label}: upstreams {outcome['upstreams']} != expected {expected_upstreams}")
-            expected_auth = {
-                "forward_auth": auth_mode == "authelia",
-                "basic_auth": auth_mode == "basic_auth",
-            }
             if outcome["auth"] != expected_auth:
                 errors.append(prefix + f"{label}: auth {outcome['auth']} != expected {expected_auth}")
             expected_strip = [expected_rule["strip_prefix"]] if expected_rule.get("strip_prefix") else []

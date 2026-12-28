@@ -141,12 +141,19 @@ def validate_manifest(policy):
                         if not isinstance(rule, dict):
                             errors.append(f"{host}.paths[{i}]: must be an object")
                             continue
-                        if not isinstance(rule.get("upstreams"), list) or not rule["upstreams"]:
-                            errors.append(f"{host}.paths[{i}]: upstreams must be non-empty")
-                        if "strip_prefix" in rule and not isinstance(rule["strip_prefix"], str):
-                            errors.append(f"{host}.paths[{i}]: strip_prefix must be a string")
-                        if "rewrite_uri" in rule and not isinstance(rule["rewrite_uri"], str):
-                            errors.append(f"{host}.paths[{i}]: rewrite_uri must be a string")
+                        if "respond" in rule:
+                            if any(key in rule for key in ("upstreams", "strip_prefix", "rewrite_uri")):
+                                errors.append(f"{host}.paths[{i}]: respond cannot be combined with upstreams, strip_prefix, or rewrite_uri")
+                            status = rule["respond"]
+                            if isinstance(status, bool) or not isinstance(status, int) or not 400 <= status < 500:
+                                errors.append(f"{host}.paths[{i}]: respond must be a 4xx integer status")
+                        else:
+                            if not isinstance(rule.get("upstreams"), list) or not rule["upstreams"]:
+                                errors.append(f"{host}.paths[{i}]: upstreams must be non-empty")
+                            if "strip_prefix" in rule and not isinstance(rule["strip_prefix"], str):
+                                errors.append(f"{host}.paths[{i}]: strip_prefix must be a string")
+                            if "rewrite_uri" in rule and not isinstance(rule["rewrite_uri"], str):
+                                errors.append(f"{host}.paths[{i}]: rewrite_uri must be a string")
         if "log" in entry:
             log_path = entry["log"]
             if not isinstance(log_path, str) or not re.match(r"^/var/log/caddy/[a-z0-9_-]+\.log$", log_path):
@@ -199,6 +206,15 @@ def render_proxy_body(lines, entry):
     explicit = [rule for rule in rules if rule.get("match")]
     catchall = rules[-1]
 
+    def render_rule_body(rule, rule_indent):
+        if "respond" in rule:
+            lines.append(f"{rule_indent}respond {rule['respond']}")
+            return
+        if rule.get("rewrite_uri"):
+            lines.append(f"{rule_indent}rewrite * {rule['rewrite_uri']}")
+        render_proxy_directive(lines, rule_indent, rule["upstreams"],
+                               rule.get("flush_interval", flush_interval if len(rules) == 1 else None))
+
     for index, rule in enumerate(explicit):
         patterns = " ".join(rule["match"])
         matcher = patterns
@@ -212,20 +228,15 @@ def render_proxy_body(lines, entry):
             lines.append(f"{indent}handle_path {matcher} {{")
         else:
             lines.append(f"{indent}handle {matcher} {{")
-        if rule.get("rewrite_uri"):
-            lines.append(f"{indent}\trewrite * {rule['rewrite_uri']}")
-        render_proxy_directive(lines, indent + "\t", rule["upstreams"],
-                               rule.get("flush_interval", flush_interval if len(rules) == 1 else None))
+        render_rule_body(rule, indent + "\t")
         lines.append(f"{indent}}}")
 
-    if explicit or "reject_trailing_dot_status" in entry:
+    if explicit or "reject_trailing_dot_status" in entry or "respond" in catchall:
         lines.append(f"{indent}handle {{")
-        render_proxy_directive(lines, indent + "\t", catchall["upstreams"],
-                               catchall.get("flush_interval", flush_interval))
+        render_rule_body(catchall, indent + "\t")
         lines.append(f"{indent}}}")
     else:
-        render_proxy_directive(lines, indent, catchall["upstreams"],
-                               catchall.get("flush_interval", flush_interval))
+        render_rule_body(catchall, indent)
 
 
 def render_host(host, entry):
