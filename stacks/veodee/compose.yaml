@@ -1,0 +1,31 @@
+# veodee — adapted from the app repository's deploy/compose.yaml plus its
+# compose.override.yaml for the target edge-owned stack layout.
+#
+# Differences from the app repo manifest:
+#   - default compose network (`veodee_default`) with service name `veodee`;
+#     no shared edge network
+#   - override hardening is inlined (cap_drop ALL, nginx cap_add,
+#     no-new-privileges); freshdock omitted
+#   - published image pin only
+name: veodee
+
+services:
+  veodee:
+    image: ${VEODEE_IMAGE:-ghcr.io/pxmr/veodee:sha-7279d78@sha256:ae94c0b7a70b4dc235ea611a033d50f9a83a30d55566bd7dd603d6d7f36eb404}
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+      - SETUID
+      - SETGID
+      - CHOWN
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped

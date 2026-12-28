@@ -110,9 +110,8 @@ stack unrom - \
 	-f /srv/edge/stacks/unrom/compose.yaml
 stack namecada - \
 	-f /srv/edge/stacks/namecada/compose.yaml
-stack veodee /srv/veodee/deploy \
-	-f /srv/veodee/deploy/compose.yaml \
-	-f /srv/veodee/deploy/compose.override.yaml
+stack veodee - \
+	-f /srv/edge/stacks/veodee/compose.yaml
 stack analytics - \
 	-f /srv/edge/stacks/analytics/compose.yaml \
 	-f /srv/edge/stacks/analytics/compose.override.yaml
