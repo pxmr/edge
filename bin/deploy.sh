@@ -36,13 +36,15 @@ changed="$(git diff --name-only "$PREV" HEAD || true)"
 # touches both sites/ and, say, bin/ must still reload, and `docker compose
 # up -d` is a no-op when only the config text changed.
 reload_config=0
+recreate_caddy=0
 rebuild=0
 container_changed=0
 for f in $changed; do
 	case "$f" in
 		# Caddy applies log-output changes to an existing file only on a
-		# restart, not a reload (see snippets/logging.caddyfile).
-		snippets/logging.caddyfile) container_changed=1 ;;
+		# restart, not a reload, and a bind-mounted file change does not alter
+		# Compose's service hash, so `up` alone can be a no-op.
+		snippets/logging.caddyfile) recreate_caddy=1 ;;
 		Caddyfile|sites/*|snippets/*) reload_config=1 ;;
 		Dockerfile) rebuild=1 ;;
 		compose.yaml|compose.yml) container_changed=1 ;;
@@ -55,6 +57,9 @@ docker compose ps -q caddy | grep -q . || container_changed=1
 apply() {
 	if [ "$rebuild" -eq 1 ] || [ "$container_changed" -eq 1 ]; then
 		docker compose up -d --wait
+	fi
+	if [ "$recreate_caddy" -eq 1 ]; then
+		docker compose up -d --force-recreate --wait caddy
 	fi
 	# Reload even after a recreate/up: `docker compose up` is a no-op when
 	# compose.yaml changed without changing the container spec (e.g. a comment
