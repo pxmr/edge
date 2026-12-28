@@ -5,7 +5,7 @@ services:
   app:
     # Published by the analytics CI workflow; pulled and health-gated by
     # edge-apps.timer like the other stateless app stacks.
-    image: ghcr.io/pxmr/analytics:latest
+    image: ghcr.io/pxmr/analytics:sha-cc4beb0@sha256:131abda3f5f9058806446a003b72277c4dff280e47183fea0963fff3fa40f63c
     container_name: analytics-app
     environment:
       DB: /data/analytics.db

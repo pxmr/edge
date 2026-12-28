@@ -1,7 +1,8 @@
 # Analytics UI and API
 
 Read-only analytics screen over Umami. The single container serves the Hono
-API and the built Vite bundle from the `ghcr.io/pxmr/analytics:latest` image.
+API and the built Vite bundle from the pinned
+`ghcr.io/pxmr/analytics:sha-cc4beb0@sha256:...` image.
 
 ## What it touches
 
@@ -17,10 +18,12 @@ no database of its own: `analytics-refresh` replaces
 
 ## Start and update
 
-`edge-apps.timer` runs `bin/app-deploy.sh` every five minutes. It pulls
-`:latest`, recreates the stack health-gated, and rolls back and freezes the
-stack on failure like the other stateless apps. The manifest lives here and is
-pulled by `edge-deploy.timer`; the stack entry skips the per-stack git pull.
+`edge-apps.timer` runs `bin/app-deploy.sh` every five minutes. It pulls the
+pinned image digest, recreates the stack health-gated, and rolls back and
+freezes the stack on failure like the other stateless apps. Image updates are
+digest bumps reviewed and merged in this repository; the manifest lives here
+and is pulled by `edge-deploy.timer`; the stack entry skips the per-stack git
+pull.
 
 For the first install or an emergency update:
 
