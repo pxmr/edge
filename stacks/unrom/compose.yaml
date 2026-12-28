@@ -14,7 +14,7 @@ name: unrom
 
 services:
   api:
-    image: ${UNROM_API_IMAGE:-ghcr.io/pxmr/unrom-api:e18eab3ccd58a4b44053b89e6839c82f2924f1a0@sha256:4f523520049b2ab108ab0f53aeb0bf5aab3117881cc17aa3aa0ee43853c9891e}
+    image: ${UNROM_API_IMAGE:-ghcr.io/pxmr/unrom-api:599b5ecfc1683d3b01a6e1b089aee00f1d86e3a0@sha256:9b49455e715296fc1149b4db8d6376c92ee4e5bf6f60dcd56968110294aa1196}
     environment:
       HOST: 0.0.0.0
       PORT: "3000"
@@ -39,7 +39,7 @@ services:
     restart: unless-stopped
 
   web:
-    image: ${UNROM_WEB_IMAGE:-ghcr.io/pxmr/unrom-web:e18eab3ccd58a4b44053b89e6839c82f2924f1a0@sha256:db134fd123f08b26054cae20920b0252cf3e1c183720251b7f974a876ac6ff7f}
+    image: ${UNROM_WEB_IMAGE:-ghcr.io/pxmr/unrom-web:599b5ecfc1683d3b01a6e1b089aee00f1d86e3a0@sha256:73e44cd07f88c23ad4ec8b555a0bfffd27674ed2ebe071fba50ccfd3e4b66ea5}
     environment:
       HOST: 0.0.0.0
       PORT: "3001"

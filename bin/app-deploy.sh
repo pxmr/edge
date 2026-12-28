@@ -106,9 +106,8 @@ stack() {
 	fail=1
 }
 
-stack unrom /srv/unrom/deploy \
-	-f /srv/unrom/deploy/compose.yaml \
-	-f /srv/unrom/deploy/compose.override.yaml
+stack unrom - \
+	-f /srv/edge/stacks/unrom/compose.yaml
 stack namecada /srv/namecada/apps/site \
 	-f /srv/namecada/apps/site/compose.yaml \
 	-f /srv/namecada/apps/site/compose.override.yaml
