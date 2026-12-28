@@ -56,6 +56,85 @@ EDGE_COMPOSE = ROOT / "compose.yaml"
 FAIL2BAN = ROOT / "host" / "fail2ban"
 DEPLOY_SH = ROOT / "bin" / "deploy.sh"
 
+class _OverrideValue:
+    def __init__(self, value):
+        self.value = value
+
+class _ResetValue:
+    pass
+
+class _ComposeLoader(yaml.SafeLoader):
+    pass
+
+def _construct_override(loader, node):
+    if isinstance(node, yaml.MappingNode):
+        value = loader.construct_mapping(node, deep=True)
+    elif isinstance(node, yaml.SequenceNode):
+        value = loader.construct_sequence(node, deep=True)
+    else:
+        value = loader.construct_scalar(node)
+    return _OverrideValue(value)
+
+def _construct_reset(loader, node):
+    if isinstance(node, yaml.MappingNode):
+        loader.construct_mapping(node, deep=True)
+    elif isinstance(node, yaml.SequenceNode):
+        loader.construct_sequence(node, deep=True)
+    else:
+        loader.construct_scalar(node)
+    return _ResetValue()
+
+_ComposeLoader.add_constructor("!override", _construct_override)
+_ComposeLoader.add_constructor("!reset", _construct_reset)
+
+def _plain(value):
+    if isinstance(value, _OverrideValue):
+        return _plain(value.value)
+    if isinstance(value, _ResetValue):
+        return None
+    if isinstance(value, dict):
+        return {key: _plain(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_plain(item) for item in value]
+    return value
+
+_MISSING = object()
+
+def _merge_compose(base, override):
+    """Merge one Compose override fragment into a base mapping."""
+    if isinstance(override, _ResetValue):
+        return _MISSING
+    if isinstance(override, _OverrideValue):
+        return _plain(override.value)
+    if isinstance(override, dict):
+        if not isinstance(base, dict):
+            base = {}
+        out = _plain(base)
+        for key, value in override.items():
+            if isinstance(value, _ResetValue):
+                out.pop(key, None)
+                continue
+            if isinstance(value, _OverrideValue):
+                out[key] = _plain(value.value)
+                continue
+            current = out.get(key)
+            if isinstance(value, dict) and isinstance(current, dict):
+                merged = _merge_compose(current, value)
+                if merged is not _MISSING:
+                    out[key] = merged
+            elif isinstance(value, list) and isinstance(current, list):
+                out[key] = current + _plain(value)
+            elif isinstance(value, dict):
+                out[key] = _plain(_merge_compose({}, value))
+            else:
+                out[key] = _plain(value)
+        return out
+    if isinstance(override, list):
+        if isinstance(base, list):
+            return _plain(base) + _plain(override)
+        return _plain(override)
+    return _plain(override)
+
 
 def fail(errors, message):
     errors.append(message)
@@ -114,6 +193,11 @@ def published_ports(service_cfg):
 
 def load_compose_topology(errors):
     files = [EDGE_COMPOSE] + sorted((ROOT / "stacks").glob("*/compose.yaml"))
+    for override in sorted(
+        [*ROOT.glob("compose.override.y*ml"), *(ROOT / "stacks").glob("*/compose.override.y*ml")]
+    ):
+        if not (override.parent / "compose.yaml").is_file():
+            fail(errors, f"{override.relative_to(ROOT)}: compose override has no compose.yaml")
     endpoints = defaultdict(list)
     caddy_networks = set()
     caddy_edge_ip = None
@@ -121,10 +205,24 @@ def load_compose_topology(errors):
     service_networks = {}  # (project, service) -> set(actual network)
 
     for path in files:
+        overrides = [
+            candidate
+            for candidate in (
+                path.parent / "compose.override.yaml",
+                path.parent / "compose.override.yml",
+            )
+            if candidate.is_file()
+        ]
+        label = str(path.relative_to(ROOT))
+        if overrides:
+            label += " (+" + ", ".join(str(item.relative_to(ROOT)) for item in overrides) + ")"
         try:
-            data = yaml.safe_load(path.read_text()) or {}
+            data = _plain(yaml.load(path.read_text(), Loader=_ComposeLoader) or {})
+            for override in overrides:
+                override_data = yaml.load(override.read_text(), Loader=_ComposeLoader) or {}
+                data = _plain(_merge_compose(data, override_data))
         except Exception as exc:  # noqa: BLE001
-            fail(errors, f"{path.relative_to(ROOT)}: cannot parse compose YAML: {exc}")
+            fail(errors, f"{label}: cannot parse compose YAML: {exc}")
             continue
         project = (data.get("name") or path.parent.name) if path != EDGE_COMPOSE else (data.get("name") or "edge")
         top_networks = data.get("networks") or {}
@@ -132,10 +230,10 @@ def load_compose_topology(errors):
             if not isinstance(cfg, dict):
                 continue
             if cfg.get("network_mode") == "host":
-                fail(errors, f"{path.relative_to(ROOT)}:{svc_name}: network_mode host is forbidden")
+                fail(errors, f"{label}:{svc_name}: network_mode host is forbidden")
             ports = published_ports(cfg)
             if ports and svc_name != "caddy":
-                fail(errors, f"{path.relative_to(ROOT)}:{svc_name}: non-proxy service publishes host ports {sorted(ports)}")
+                fail(errors, f"{label}:{svc_name}: non-proxy service publishes host ports {sorted(ports)}")
             if ports:
                 published.append((path, svc_name, ports))
             attachments = service_attachments(cfg)

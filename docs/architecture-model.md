@@ -13,7 +13,9 @@ in the same CI/deploy path with no JVM or external solver dependency.
 ## What it checks
 
 1. **Topology / reachability**
-   - Parses `compose.yaml` and `stacks/*/compose.yaml`.
+   - Parses `compose.yaml` and `stacks/*/compose.yaml`, merging sibling
+     `compose.override.yaml` / `compose.override.yml` files with Compose
+     override semantics (including `!override` and `!reset` tags).
    - Only the `caddy` service may publish host ports; no service may use
      `network_mode: host`. Caddy must publish `80/tcp`, `443/tcp` and
      `443/udp`.
