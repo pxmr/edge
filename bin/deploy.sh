@@ -56,7 +56,13 @@ docker compose ps -q caddy | grep -q . || container_changed=1
 
 apply() {
 	if [ "$rebuild" -eq 1 ] || [ "$container_changed" -eq 1 ]; then
-		docker compose up -d --wait
+		# goaccess is behind the opt-in `stats` profile; include it when an
+		# existing goaccess container shows the profile is enabled on this host.
+		if docker compose ps -a --format '{{.Service}}' 2>/dev/null | grep -qx goaccess; then
+			docker compose --profile stats up -d --wait
+		else
+			docker compose up -d --wait
+		fi
 	fi
 	if [ "$recreate_caddy" -eq 1 ]; then
 		docker compose up -d --force-recreate --wait caddy
