@@ -55,7 +55,7 @@ service is still disabled (`opencode service set disabled true`).
 
 ## Secrets
 
-`/etc/edge/opencode.env`, `600 root`, one line:
+`/etc/edge/opencode.env`, `600 debian:debian`, one line:
 
 ```
 OPENCODE_PASSWORD=…
