@@ -5,10 +5,13 @@
 # migrate the database, so this stack is applied manually, not by the
 # auto-deploy timers.
 #
-# Live host pieces (outside this repo):
-#   project dir: /srv/umami (copy of this file) or this directory
-#   secrets:     /srv/umami/.env (POSTGRES_PASSWORD, APP_SECRET)
+# Live host pieces:
+#   project dir: /srv/edge/stacks/umami
+#   secrets:     /etc/edge/umami.env (POSTGRES_PASSWORD, APP_SECRET)
 #   volume:      umami_db-data
+#
+# Deploy manually from this directory:
+#   sudo docker compose --env-file /etc/edge/umami.env up -d --wait
 name: umami
 
 services:

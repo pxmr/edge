@@ -1,12 +1,20 @@
 # Umami
 
-This directory will hold the Umami deployment when it is moved into `edge`.
+The live stack runs from `/srv/edge/stacks/umami` with secrets in
+`/etc/edge/umami.env` (mode 600, owned by the deploy user) and the named volume
+`umami_db-data`. Deploy/recreate manually because upgrades may migrate the
+database:
 
-The live stack is still at `/srv/umami`, and its hand-installed copies are at:
+```sh
+cd /srv/edge/stacks/umami
+sudo docker compose --env-file /etc/edge/umami.env up -d --wait
+```
 
-- `/srv/umami/retention.sql`
-- `/srv/umami/start-edge.sh`
-- `/srv/umami/bootstrap-admin.mjs`
+The retention SQL and host scripts live in this directory:
+
+- `retention.sql`
+- `start-edge.sh`
+- `bootstrap-admin.mjs`
 - `/etc/systemd/system/umami-retention.service`
 - `/etc/systemd/system/umami-retention.timer`
 
@@ -21,8 +29,8 @@ is still default and `UMAMI_ADMIN_PASSWORD` is missing, shorter than 12
 characters, or equal to `umami`. An already non-default password is left
 unchanged.
 
-Add `UMAMI_ADMIN_PASSWORD` to `/srv/umami/.env` before initializing a fresh
-database; it is not needed once the admin password has been changed.
+Add `UMAMI_ADMIN_PASSWORD` to `/etc/edge/umami.env` before initializing a
+fresh database; it is not needed once the admin password has been changed.
 
 The public tracker host `stats.unrom.com` serves only the collector paths;
 the authenticated admin UI is `umami.prmcn.dynv6.net` behind Authelia.
@@ -35,8 +43,7 @@ each cap: `website_event` 500k, `session` 200k, `session_data` 500k,
 `event_data` 500k, `heatmap_event` 500k, `revenue` 100k, `session_replay` 20k.
 It must run against the Umami PostgreSQL container.
 
-When the stack is moved into `edge`, install the versioned units (the SQL file
-is already in this repository and the unit reads it from `/srv/edge`):
+Install/update the versioned retention units from this repository:
 
 ```sh
 sudo install -m 644 stacks/umami/systemd/umami-retention.service \
@@ -47,9 +54,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now umami-retention.timer
 ```
 
-The versioned unit targets the root `edge` project: `/srv/edge/stacks/umami`
-and database container `edge-db-1`. The units installed on the live host still
-use `/srv/umami` and `umami-db-1`, because the stack has not moved yet. Do not
-install the versioned unit before the move.
+The unit targets `/srv/edge/stacks/umami/retention.sql` and database container
+`umami-db-1`.
 
 The companion `umami-backup.timer` is still host-only and is not versioned here.

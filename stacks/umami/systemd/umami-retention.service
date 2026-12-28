@@ -9,9 +9,7 @@ Type=oneshot
 User=debian
 Group=debian
 WorkingDirectory=/srv/edge/stacks/umami
-# Target layout: the root compose project drops the stack prefix, so the
-# database container is edge-db-1. The live units still use umami-db-1.
-ExecStart=/bin/sh -c '/usr/bin/docker exec -i edge-db-1 psql -U umami -d umami -v ON_ERROR_STOP=1 -f - < /srv/edge/stacks/umami/retention.sql'
+ExecStart=/bin/sh -c '/usr/bin/docker exec -i umami-db-1 psql -U umami -d umami -v ON_ERROR_STOP=1 -f - < /srv/edge/stacks/umami/retention.sql'
 StandardOutput=journal
 StandardError=journal
 TimeoutStartSec=15min

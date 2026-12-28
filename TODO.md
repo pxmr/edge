@@ -52,10 +52,9 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
       document rotation.
 - [ ] **Inventory nohonu/veodee:** record their compose files, environment keys
       and volumes and fill their "Secrets" column in `docs/deployment.md`.
-- [ ] **Finish stack layout migration:** cut over the remaining stacks
-      (`umami`, `hardvoxel`) to edge-owned manifests without losing named
-      volumes, explicitly preserve volume names (`umami_db-data`, `edge_*`),
-      and remove old `/srv/<app>` stack files after each successful cutover.
+- [ ] **Finish stack layout migration:** cut over `hardvoxel` to an edge-owned
+      manifest (or publish its image); preserve remaining named volumes
+      (`edge_*`) and remove old `/srv/<app>` stack files after cutover.
 - [ ] **Throwaway-host test:** validate the whole stack on a throwaway host
       before touching production (especially before Seafile upgrade/migration).
 - [ ] **Version Umami maintenance:** version `umami-backup` next to the
@@ -92,6 +91,9 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 - [x] Cut over authelia to `/srv/edge/stacks/authelia`; removed old
       `/srv/authelia` compose/config, kept user DB and data under
       `/srv/authelia`.
+- [x] Cut over umami to `/srv/edge/stacks/umami`; moved `.env` to
+      `/etc/edge/umami.env`, kept `umami_db-data`, synced retention unit,
+      removed `/srv/umami`.
 - [x] Split Umami: public collector paths on `stats.unrom.com`, admin UI
       `umami.prmcn.dynv6.net` behind Authelia; fresh-DB admin password guard
       (`stacks/umami/`).

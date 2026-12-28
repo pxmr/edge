@@ -24,7 +24,7 @@ the deployment layer:
 | --------- | --------------------- | ------------------------------ | ------------------------------------------------------------------------------- | -------------------------------------------- |
 | Caddy     | `/srv/edge`           | `caddy`, `goaccess`            | `edge_caddy-data`, `edge_caddy-config`, `edge_access-logs`, `edge_stats-report` | `/etc/edge/edge.env`, `/etc/edge/stats-auth` |
 | Authelia  | `/srv/edge/stacks/authelia` (compose + config versioned in `stacks/authelia/`) | `authelia`, `redis` | `/srv/authelia/data`, `/srv/authelia/users_database.yml` | `/etc/edge/authelia.env` |
-| Umami     | `/srv/umami` (compose versioned in `stacks/umami/`) | `umami`, `db`                  | `umami_db-data`                                                                 | `/srv/umami/.env`                            |
+| Umami     | `/srv/edge/stacks/umami` (compose versioned in `stacks/umami/`) | `umami`, `db` | `umami_db-data` | `/etc/edge/umami.env` |
 | unrom     | `/srv/edge/stacks/unrom` (compose versioned in `stacks/unrom/`) | `unrom-api`, `unrom-web` | none | none |
 | nohonu    | `/srv/edge/stacks/nohonu` (compose versioned in `stacks/nohonu/`) | `nohonu-backend`, `nohonu-web` | `nohonu_nohonu_data` | not yet inventoried |
 | veodee    | `/srv/edge/stacks/veodee` (compose versioned in `stacks/veodee/`) | `veodee` | none | not yet inventoried |
@@ -47,11 +47,11 @@ it publishes an image and can join `bin/app-deploy.sh`.
 
 The host-side `compose.override.yaml` files for `unrom`, `namecada`, `veodee`,
 `nohonu` and `hardvoxel` are versioned in their app repositories, alongside
-each compose file. Unrom, namecada, veodee, nohonu and authelia have cut over
-to the edge-owned manifests at `stacks/<app>/compose.yaml`; their old
+each compose file. Unrom, namecada, veodee, nohonu, authelia and umami have
+cut over to the edge-owned manifests at `stacks/<app>/compose.yaml`; their old
 `/srv/<app>` stack manifests/compose files were removed (authelia keeps its
-user DB and data under `/srv/authelia`). Other stacks (`umami`, `hardvoxel`)
-remain in `/srv/<app>` until their cutover.
+user DB and data under `/srv/authelia`). `hardvoxel` remains in `/srv/hardvoxel`
+until its cutover.
 
 ### App updates
 
@@ -82,10 +82,11 @@ the `127.0.0.1:3000`/`:3001` binds on unrom are debugging fallbacks, not
 required by the proxy. `opencode` runs on the host and the proxy reaches it on
 the bridge gateway, scoped by ufw — see [`opencode.md`](opencode.md).
 
-Umami's compose file (with pinned image digests) and retention job are versioned
-here under `stacks/umami/`, but the running host still uses copies in
-`/srv/umami` and `/etc/systemd/system`. Digest bumps here are manual; applying
-one is a manual compose recreate because upgrades may migrate the database.
+Umami's compose file (with pinned image digests), bootstrap scripts and
+retention job are versioned under `stacks/umami/` and run live from
+`/srv/edge/stacks/umami` with `/etc/edge/umami.env`. Digest bumps are manual;
+applying one is a manual compose recreate because upgrades may migrate the
+database.
 
 ## Target layout
 
