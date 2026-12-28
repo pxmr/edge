@@ -82,6 +82,9 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
       contexts, no host-published debug ports, no bundled Caddy); cut over
       live unrom to it, switch app-deploy and add `pin-unrom.yml`, remove
       `/srv/unrom`.
+- [x] Add adapted namecada manifest at `stacks/namecada/compose.yaml`; cut
+      over live namecada, switch app-deploy, add `pin-namecada.yml`, remove
+      `/srv/namecada`.
 - [x] Split Umami: public collector paths on `stats.unrom.com`, admin UI
       `umami.prmcn.dynv6.net` behind Authelia; fresh-DB admin password guard
       (`stacks/umami/`).
