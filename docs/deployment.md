@@ -29,7 +29,7 @@ the deployment layer:
 | nohonu    | `/srv/edge/stacks/nohonu` (compose versioned in `stacks/nohonu/`) | `nohonu-backend`, `nohonu-web` | `nohonu_nohonu_data` | not yet inventoried |
 | veodee    | `/srv/edge/stacks/veodee` (compose versioned in `stacks/veodee/`) | `veodee` | none | not yet inventoried |
 | namecada  | `/srv/edge/stacks/namecada` (compose versioned in `stacks/namecada/`) | `namecada` | none | none |
-| hardvoxel | `/srv/hardvoxel`      | `hardvoxel-web`                | none                                                                            | none                                         |
+| hardvoxel | `/srv/edge/stacks/hardvoxel` (compose versioned in `stacks/hardvoxel/`) | `hardvoxel-web` | none | none |
 | doku      | `/srv/edge/stacks/doku` (compose versioned in `stacks/doku/`) | `doku` | none (scan cache in tmpfs) | none |
 | beszel    | `/srv/edge/stacks/beszel` (compose versioned in `stacks/beszel/`) | `beszel`, `beszel-agent` | `beszel_data`, `beszel_agent_data`, `beszel_socket` | `/etc/edge/beszel-agent.env` (`KEY` for the agent, deploy-user owned) |
 | uptime-kuma | `/srv/edge/stacks/kuma` (compose versioned in `stacks/kuma/`) | `uptime-kuma` | `kuma_data` | none |
@@ -39,8 +39,8 @@ the deployment layer:
 | opencode  | host process (systemd, documented in `docs/opencode.md`) | `opencode serve` | `~/.local/share/opencode` (sessions, provider auth) | `/etc/opencode/server.env` |
 | karakeep  | `/srv/edge/stacks/karakeep` (compose versioned in `stacks/karakeep/`) | `web`, `chrome`, `meilisearch`, `ollama` | `/srv/karakeep/data`, `/srv/karakeep/meilisearch`, `/srv/karakeep/ollama`; local backups in `/var/backups/karakeep` | `/srv/karakeep/.env` |
 
-`hardvoxel` builds its site image from source, so it is deployed manually until
-it publishes an image and can join `bin/app-deploy.sh`.
+`hardvoxel` publishes `ghcr.io/pxmr/hardvoxel-web` from CI and is deployed
+from its edge-owned manifest like the other stateless stacks.
 
 `/etc/systemd/system` also holds `umami-retention.timer` and an unversioned
 `umami-backup.timer`; neither is installed from this repository yet.
@@ -50,8 +50,9 @@ The host-side `compose.override.yaml` files for `unrom`, `namecada`, `veodee`,
 each compose file. Unrom, namecada, veodee, nohonu, authelia and umami have
 cut over to the edge-owned manifests at `stacks/<app>/compose.yaml`; their old
 `/srv/<app>` stack manifests/compose files were removed (authelia keeps its
-user DB and data under `/srv/authelia`). `hardvoxel` remains in `/srv/hardvoxel`
-until its cutover.
+user DB and data under `/srv/authelia`). `hardvoxel` also runs from its
+edge-owned manifest at `stacks/hardvoxel/compose.yaml`; all app stacks are now
+cut over.
 
 ### App updates
 
@@ -63,8 +64,8 @@ never started for six days.
 
 Updates now come from `systemd/edge-apps.timer`, which runs
 `bin/app-deploy.sh` every five minutes for the stateless stacks (`unrom`,
-`namecada`, `veodee`, and `analytics` from edge-owned manifests). It pulls
-the repo and images, recreates
+`namecada`, `veodee`, `analytics`, and `hardvoxel` from edge-owned manifests).
+It pulls the repo and images, recreates
 health-gated, and alerts. A failed apply retags the previous images, rolls the
 compose commit back, and freezes the stack until
 `~/.cache/edge-apps/frozen-<stack>` is removed, so a bad `:latest` does not
@@ -159,8 +160,9 @@ replaces the running one. `systemd/edge-monitor.timer` runs the same checks on
 a schedule so a broken app is noticed without a deploy. `systemd/edge-deploy.timer`
 runs the deploy script itself every five minutes, making a merge the deploy;
 `pin-edge-images.yml` supplies the Caddy/GoAccess digest bumps,
-`pin-unrom.yml`, `pin-namecada.yml`, `pin-veodee.yml`, `pin-nohonu.yml` and
-`pin-analytics.yml` open them for their stacks. `systemd/edge-apps.timer` runs
+`pin-unrom.yml`, `pin-namecada.yml`, `pin-veodee.yml`, `pin-nohonu.yml`,
+`pin-hardvoxel.yml` and `pin-analytics.yml` open them for their stacks.
+`systemd/edge-apps.timer` runs
 `bin/app-deploy.sh` for the stateless app stacks (pull, recreate health-gated,
 roll back a failed compose change, alert); stateful stacks stay manual.
 

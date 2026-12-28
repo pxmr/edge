@@ -52,9 +52,8 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
       document rotation.
 - [ ] **Inventory nohonu/veodee:** record their compose files, environment keys
       and volumes and fill their "Secrets" column in `docs/deployment.md`.
-- [ ] **Finish stack layout migration:** cut over `hardvoxel` to an edge-owned
-      manifest (or publish its image); preserve remaining named volumes
-      (`edge_*`) and remove old `/srv/<app>` stack files after cutover.
+- [ ] **Clean up old stack/data directories:** verify remaining `/srv/<app>`
+      directories contain only data/source needed by the edge-owned stacks.
 - [ ] **Throwaway-host test:** validate the whole stack on a throwaway host
       before touching production (especially before Seafile upgrade/migration).
 - [ ] **Version Umami maintenance:** version `umami-backup` next to the
@@ -94,6 +93,8 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 - [x] Cut over umami to `/srv/edge/stacks/umami`; moved `.env` to
       `/etc/edge/umami.env`, kept `umami_db-data`, synced retention unit,
       removed `/srv/umami`.
+- [x] Publish hardvoxel image from CI, add `stacks/hardvoxel/compose.yaml` +
+      `pin-hardvoxel.yml`, cut over live and remove `/srv/hardvoxel`.
 - [x] Split Umami: public collector paths on `stats.unrom.com`, admin UI
       `umami.prmcn.dynv6.net` behind Authelia; fresh-DB admin password guard
       (`stacks/umami/`).

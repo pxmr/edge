@@ -115,5 +115,7 @@ stack veodee - \
 stack analytics - \
 	-f /srv/edge/stacks/analytics/compose.yaml \
 	-f /srv/edge/stacks/analytics/compose.override.yaml
+stack hardvoxel - \
+	-f /srv/edge/stacks/hardvoxel/compose.yaml
 
 [ "$fail" -eq 0 ]

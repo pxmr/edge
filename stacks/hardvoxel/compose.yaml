@@ -1,0 +1,30 @@
+# hardvoxel — adapted from the app repository's deploy/compose.yaml plus its
+# compose.override.yaml for the target edge-owned stack layout.
+#
+# The app now publishes ghcr.io/pxmr/hardvoxel-web from CI, so edge deploys the
+# pinned image instead of building from /srv/hardvoxel source.
+name: hardvoxel
+
+services:
+  hardvoxel-web:
+    image: ${HARDVOXEL_WEB_IMAGE:-ghcr.io/pxmr/hardvoxel-web:sha-283dc3a@sha256:6f0df2c33fd2088b0560c9f5fb1f68480973663fd86e1245dcc4667951aedb85}
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
