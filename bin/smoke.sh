@@ -13,19 +13,23 @@ ATTEMPTS=10
 WAIT=3
 
 probe() {
+	path=${2:-/}
 	code=$(curl -ks -o /dev/null -w '%{http_code}' \
 		--connect-timeout 5 --max-time 10 \
-		--resolve "$1:443:$TARGET" "https://$1/" 2>/dev/null) || code=000
+		--resolve "$1:443:$TARGET" "https://$1$path" 2>/dev/null) || code=000
 	echo "$code"
 }
 
 fail=0
 for host in $HOSTS; do
-	code=$(probe "$host")
+	# stats.unrom.com is collector-only; its root intentionally returns 404.
+	path=/
+	[ "$host" = stats.unrom.com ] && path=/script.js
+	code=$(probe "$host" "$path")
 	attempt=1
 	while [ "$code" = "000" ] && [ "$attempt" -lt "$ATTEMPTS" ]; do
 		sleep "$WAIT"
-		code=$(probe "$host")
+		code=$(probe "$host" "$path")
 		attempt=$((attempt + 1))
 	done
 	# logs.unrom.com is behind basic auth, so 401 is its healthy answer: TLS
