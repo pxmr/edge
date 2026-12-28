@@ -91,8 +91,12 @@ sudo fail2ban-client set opencode unbanip 192.0.2.123
   `no-new-privileges`; the admin API listens on `127.0.0.1:2019` inside the
   container; secrets live outside the repo and the mounted tree.
 - TLS 1.2+ only (TLS 1.1 is rejected), HSTS, `nosniff`, referrer policy, and
-  no `Server` header on platform hostnames. Customer domains deliberately get
-  no HSTS.
+  no `Server` header on platform hostnames. Platform-owned hosts also send
+  `X-Frame-Options: DENY`, a `frame-ancestors 'none'` CSP alongside any app CSP,
+  and `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+  (`platform_headers`). Customer custom domains (`*`) get no HSTS and
+  `*.nohonu.com` customer subdomains get no framing denial, because customer
+  pages may need to be embedded; this is an accepted limitation.
 - Custom domains are issued on demand only after the backend approves the
   name, so the proxy cannot be made to mint certificates for arbitrary hosts.
 - Access logs drop query strings, and Caddy redacts `Authorization`, `Cookie`
@@ -161,9 +165,12 @@ health-gated. `nohonu` and `umami` remain manual stateful stacks.
 
 ## Known risks, ranked
 
-1. **No CSP or `X-Frame-Options`.** HSTS, `nosniff` and the referrer policy are
-   set. CSP is app-specific, and framing headers are unsafe to apply to
-   customer domains.
+1. **App-specific CSPs are still missing on most apps.** Platform framing and
+   permissions headers are set (`platform_headers`), and Authelia/hardvoxel
+   send their own CSPs, but Immich, Karakeep, Seafile, Umami, analytics, Doku,
+   Kuma, Beszel, Unrom, Nohonu, Veodee and the logs report have no app CSP yet.
+   A strict CSP can break these apps; add/report-only test per app. Customer
+   custom domains and `*.nohonu.com` intentionally omit framing denial.
 2. **Reboot pending** for kernel 6.12.118 (see above).
 
 ## Verify

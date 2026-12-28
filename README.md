@@ -353,10 +353,14 @@ writes `index.html` to the `stats-report` volume, which Caddy serves at
   report volume mounted read-only. It never sees `.git` or `.env`. The single
   writable mount is `access-logs` (`/var/log/caddy`).
 - Secrets come from `/etc/edge/edge.env` (mode 600, outside the repo).
-- `security_headers` sends HSTS with `includeSubDomains` for platform-owned
-  hostnames.
+- `security_headers` sends HSTS with `includeSubDomains` for platform-owned and
+  redirect hostnames.
+- `platform_headers` adds clickjacking protection (`X-Frame-Options: DENY` +
+  CSP `frame-ancestors 'none'`) and a minimal `Permissions-Policy` on
+  platform-owned hosts; it is not applied to customer domains or `*.nohonu.com`.
 - `customer_headers` deliberately omits HSTS: we must not make an irreversible
-  HTTPS-only commitment on a domain we do not own.
+  HTTPS-only commitment on a domain we do not own. Customer domains also have
+  no framing denial because customer pages may be embedded.
 - Custom domains get certificates on demand, and only after the backend
   approves the name via `on_demand_tls` `ask`, so the proxy cannot be made to
   mint certificates for arbitrary domains.

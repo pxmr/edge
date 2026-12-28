@@ -27,7 +27,7 @@ HEADER = "# Generated from caddy-policy.json by bin/caddy_render.py; do not edit
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 HEADER_NAME_RE = re.compile(r"^[A-Za-z0-9-]+$")
 AUTH_MODES = {"authelia", "basic_auth", "app_auth", "public", "portal", "custom_domain_tls"}
-HEADERS_PROFILES = {"security_headers", "customer_headers"}
+HEADERS_PROFILES = {"security_headers", "platform_headers", "customer_headers"}
 TLS_MODES = {"dns_ovh", "on_demand"}
 KINDS = {"proxy", "redirect", "static"}
 
@@ -86,7 +86,12 @@ def validate_manifest(policy):
             errors.append(f"{host}: encode must be a boolean")
         if "headers_profile" in entry and entry["headers_profile"] not in HEADERS_PROFILES:
             errors.append(f"{host}: invalid headers_profile {entry.get('headers_profile')!r}")
-        expected_profile = "customer_headers" if host == "*" else "security_headers"
+        if host == "*":
+            expected_profile = "customer_headers"
+        elif host.startswith("*.") or kind == "redirect":
+            expected_profile = "security_headers"
+        else:
+            expected_profile = "platform_headers"
         if entry.get("headers_profile") != expected_profile:
             errors.append(f"{host}: headers_profile must be {expected_profile}")
         if "headers" in entry:

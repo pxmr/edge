@@ -2,7 +2,7 @@
 # auth.prmcn.dynv6.net: proxy, auth=portal
 auth.prmcn.dynv6.net {
 	encode zstd gzip
-	import security_headers
+	import platform_headers
 	header X-Robots-Tag "noindex, nofollow"
 	reverse_proxy authelia:9091
 }

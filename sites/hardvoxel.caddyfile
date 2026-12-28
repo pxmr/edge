@@ -2,7 +2,7 @@
 # hardvoxel.com: proxy, auth=public
 hardvoxel.com {
 	encode zstd gzip
-	import security_headers
+	import platform_headers
 	import logging hardvoxel
 	header {
 		X-Robots-Tag "noindex, nofollow"

@@ -2,7 +2,7 @@
 # namecada.com: proxy, auth=public
 namecada.com {
 	encode zstd gzip
-	import security_headers
+	import platform_headers
 	import logging namecada
 	reverse_proxy namecada:80
 }

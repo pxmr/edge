@@ -2,7 +2,7 @@
 # nohonu.com: proxy, auth=public
 nohonu.com {
 	encode zstd gzip
-	import security_headers
+	import platform_headers
 	import logging nohonu
 	handle_path /api/* {
 		reverse_proxy nohonu-backend:8080

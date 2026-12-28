@@ -26,9 +26,10 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
       dead-man's-switch.
 - [ ] **Authelia SMTP notifier:** configure SMTP so identity-verification codes
       are delivered by email instead of `/srv/authelia/data/notification.txt`.
-- [ ] **CSP / framing headers:** add app-specific CSPs where safe (unrom, etc.
-      hardvoxel already has one) and decide/document the `X-Frame-Options`
-      policy; framing denial is unsafe to apply to customer domains.
+- [ ] **App-specific CSPs:** add report-only then enforced CSPs where safe for
+      Unrom, Nohonu, Veodee, Immich, Karakeep, Seafile and admin UIs; the
+      platform framing/permissions baseline is already in place and customer
+      domains intentionally omit framing denial.
 - [ ] **Unrom data-path hardening:** stream/cache `/api/export/*` files,
       short-circuit HEAD, add SRI/CSP allowlist for the analytics script, and
       validate `cipheros` URLs.
@@ -54,9 +55,6 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
 - [ ] **Re-check host hardening:** after rebuilds verify SSH, fail2ban, ufw and
       Authelia against `docs/security.md`; confirm `docs/security.md` no longer
       lists stale reboot/version state.
-- [ ] **Document customer-domain header limits:** record the deliberate
-      no-HSTS / no-framing-header decision for customer custom domains as an
-      accepted risk (or revisit with per-domain ownership checks).
 - [ ] **Refresh docs:** update `docs/deployment.md` and `README.md` for current
       layouts, network names, Authelia and host overrides; keep
       `/home/p/Documents/Chat/vps-current-issues.md` updated or remove it once
@@ -142,6 +140,9 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
       open-redirect fix, Images workflow gated on CI success.
 - [x] Moved `logs.prmcn.dynv6.net` behind Authelia forward-auth (MFA) and
       removed `/etc/edge/stats-auth` Basic-auth secret.
+- [x] Added `platform_headers` baseline (X-Frame-Options DENY, CSP
+      `frame-ancestors 'none'`, minimal Permissions-Policy) for platform-owned
+      hosts; documented customer-domain/`*.nohonu.com` exceptions.
 
 ## Caddy policy verification
 

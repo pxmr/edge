@@ -19,3 +19,17 @@
 		-Server
 	}
 }
+
+# Platform-owned sites and services: baseline headers plus clickjacking and
+# permission restrictions. `+Content-Security-Policy` adds a second policy
+# beside any app-provided CSP (browsers enforce all policies), so it cannot
+# loosen an app CSP; `?` fields preserve stricter headers from the app.
+# Do not apply this to customer domains or wildcard customer subdomains.
+(platform_headers) {
+	import security_headers
+	header {
+		?X-Frame-Options "DENY"
+		+Content-Security-Policy "frame-ancestors 'none'"
+		?Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+}

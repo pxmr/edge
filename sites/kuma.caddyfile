@@ -1,7 +1,7 @@
 # Generated from caddy-policy.json by bin/caddy_render.py; do not edit.
 # uptime-kuma.prmcn.dynv6.net: proxy, auth=authelia
 uptime-kuma.prmcn.dynv6.net {
-	import security_headers
+	import platform_headers
 	header X-Robots-Tag "noindex, nofollow"
 	import auth_gate
 	reverse_proxy uptime-kuma:3001

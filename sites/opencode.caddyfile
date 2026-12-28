@@ -2,7 +2,7 @@
 # opencode.prmcn.dynv6.net: proxy, auth=app_auth
 opencode.prmcn.dynv6.net {
 	encode zstd gzip
-	import security_headers
+	import platform_headers
 	import logging opencode
 	reverse_proxy opencode:4096 {
 		flush_interval -1

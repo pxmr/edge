@@ -2,7 +2,7 @@
 # unrom.com: proxy, auth=public
 unrom.com {
 	encode zstd gzip
-	import security_headers
+	import platform_headers
 	import logging unrom
 	@path_rule0 path /api /api/*
 	handle @path_rule0 {

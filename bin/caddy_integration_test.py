@@ -251,6 +251,17 @@ def expected_rule(rules, path):
     return None
 
 
+def check_platform_headers(prefix, headers, errors):
+    if headers.get("x-frame-options", "").upper() != "DENY":
+        errors.append(prefix + f"platform X-Frame-Options {headers.get('x-frame-options')!r} != 'DENY'")
+    if "frame-ancestors 'none'" not in headers.get("content-security-policy", ""):
+        errors.append(prefix + "platform CSP missing frame-ancestors 'none'")
+    pp = headers.get("permissions-policy", "")
+    for directive in ("camera=()", "microphone=()", "geolocation=()"):
+        if directive not in pp:
+            errors.append(prefix + f"platform Permissions-Policy missing {directive}: {pp!r}")
+
+
 def raw_request(port, payload, timeout=3):
     with socket.create_connection(("127.0.0.1", port), timeout=timeout) as sock:
         sock.sendall(payload)
@@ -392,7 +403,7 @@ def run_suite(image, policy_path):
             if kind == "static":
                 before = recorder.snapshot()
                 if entry.get("auth") == "authelia":
-                    status, _, _ = http_request(port, wire_host, "/", "GET", {"X-Test-Auth": "deny"})
+                    status, resp_headers, _ = http_request(port, wire_host, "/", "GET", {"X-Test-Auth": "deny"})
                     request_count += 1
                     records = recorder.since(before)
                     auth_hits = [r for r in records if r["service"] == "authelia:9091"
@@ -402,12 +413,14 @@ def run_suite(image, policy_path):
                     if len(auth_hits) != 1 or any(r["service"] != "authelia:9091" for r in records):
                         errors.append(prefix + "authelia static request did not stop at forward_auth")
                 else:
-                    status, _, _ = http_request(port, wire_host, "/", "GET")
+                    status, resp_headers, _ = http_request(port, wire_host, "/", "GET")
                     request_count += 1
                     if status != 401:
                         errors.append(prefix + f"unauthenticated static request status {status} != 401")
                     if recorder.since(before):
                         errors.append(prefix + "static/basic-auth request reached an upstream unexpectedly")
+                if entry.get("headers_profile") == "platform_headers":
+                    check_platform_headers(prefix, resp_headers, errors)
                 continue
 
             # Proxy host: exercise every declared path rule boundary x method.
@@ -439,12 +452,14 @@ def run_suite(image, policy_path):
                         "Remote-Name": "Attacker",
                         "X-Test-Auth": "allow",
                     }
-                    status, _, body = http_request(port, wire_host, path, method, spoof)
+                    status, resp_headers, body = http_request(port, wire_host, path, method, spoof)
                     request_count += 1
                     records = recorder.since(before)
                     if status != 200:
                         errors.append(prefix + f"{method} {path}: status {status} != 200")
                         continue
+                    if entry.get("headers_profile") == "platform_headers":
+                        check_platform_headers(prefix, resp_headers, errors)
                     try:
                         payload = json.loads(body)
                     except json.JSONDecodeError:

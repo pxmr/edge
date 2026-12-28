@@ -2,7 +2,7 @@
 # karakeep.prmcn.dynv6.net: proxy, auth=app_auth
 karakeep.prmcn.dynv6.net {
 	encode zstd gzip
-	import security_headers
+	import platform_headers
 	import logging karakeep
 	header X-Robots-Tag "noindex, nofollow"
 	reverse_proxy karakeep:3000
