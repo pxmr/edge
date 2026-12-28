@@ -162,16 +162,6 @@
       "encode": true,
       "flush_interval": -1
     },
-    "netdata.prmcn.dynv6.net": {
-      "kind": "proxy",
-      "auth": "authelia",
-      "upstreams": [
-        "netdata:19999"
-      ],
-      "headers": {
-        "X-Robots-Tag": "noindex, nofollow"
-      }
-    },
     "doku.prmcn.dynv6.net": {
       "kind": "proxy",
       "auth": "authelia",
@@ -463,9 +453,6 @@
     "namecada": [
       "namecada.com",
       "www.namecada.com"
-    ],
-    "netdata": [
-      "netdata.prmcn.dynv6.net"
     ],
     "nohonu": [
       "nohonu.com",

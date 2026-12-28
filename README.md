@@ -55,7 +55,6 @@ and hand-installed copies of the systemd units.
 | `analytics.prmcn.dynv6.net` | `analytics:8787`, Authelia forward_auth (`noindex`)        |
 | `immich.prmcn.dynv6.net` | `immich-server:2283`, Immich's own auth (`noindex`)             |
 | `seafile.prmcn.dynv6.net` | `seafile:80` + `/socket.io/*` / `/sdoc-server/*` → `seadoc:80`, Seafile's own auth |
-| `netdata.prmcn.dynv6.net` | `netdata:19999`, Authelia forward_auth (`noindex`)             |
 | `doku.prmcn.dynv6.net` | `doku:9090`, Authelia forward_auth (`noindex`)                 |
 | `beszel.prmcn.dynv6.net` | `beszel:8090`, Authelia forward_auth (`noindex`)               |
 | `uptime-kuma.prmcn.dynv6.net` | `uptime-kuma:3001`, Authelia forward_auth (`noindex`)          |

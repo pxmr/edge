@@ -29,7 +29,6 @@ the deployment layer:
 | veodee    | `/srv/veodee`         | `veodee`                       | none                                                                            | not yet inventoried                          |
 | namecada  | `/srv/namecada`       | `namecada`                     | none                                                                            | none                                         |
 | hardvoxel | `/srv/hardvoxel`      | `hardvoxel-web`                | none                                                                            | none                                         |
-| netdata   | `/srv/edge/stacks/netdata` (compose versioned in `stacks/netdata/`) | `netdata` | `netdata_config`, `netdata_lib`, `netdata_cache` | none |
 | doku      | `/srv/edge/stacks/doku` (compose versioned in `stacks/doku/`) | `doku` | none (scan cache in tmpfs) | none |
 | beszel    | `/srv/edge/stacks/beszel` (compose versioned in `stacks/beszel/`) | `beszel`, `beszel-agent` | `beszel_data`, `beszel_agent_data`, `beszel_socket` | `/etc/edge/beszel-agent.env` (`KEY` for the agent, deploy-user owned) |
 | uptime-kuma | `/srv/edge/stacks/kuma` (compose versioned in `stacks/kuma/`) | `uptime-kuma` | `kuma_data` | none |

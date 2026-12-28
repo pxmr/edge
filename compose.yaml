@@ -77,7 +77,6 @@ services:
       hardvoxel_default:
       analytics_default:
       authelia_default:
-      netdata_default:
       kuma_default:
       doku_default:
       beszel_default:
@@ -135,7 +134,7 @@ networks:
   edge:
     external: true
     name: edge
-  # Private stacks (immich, seafile, netdata, uptime-kuma) stay on their own
+  # Private stacks (immich, seafile, uptime-kuma) stay on their own
   # network; only the proxy is dual-homed, so public apps cannot reach them.
   docker_web:
     external: true
@@ -168,10 +167,6 @@ networks:
   authelia_default:
     external: true
     name: authelia_default
-  # netdata's default network: only the proxy joins it.
-  netdata_default:
-    external: true
-    name: netdata_default
   # uptime-kuma's default network: only the proxy joins it.
   kuma_default:
     external: true
