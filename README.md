@@ -61,7 +61,7 @@ and hand-installed copies of the systemd units.
 | `doku.prmcn.dynv6.net` | `doku:9090`, Authelia forward_auth (`noindex`)                 |
 | `beszel.prmcn.dynv6.net` | `beszel:8090`, Authelia forward_auth (`noindex`)               |
 | `uptime-kuma.prmcn.dynv6.net` | `uptime-kuma:3001`, Authelia forward_auth (`noindex`)          |
-| `opencode.prmcn.dynv6.net` | `172.20.0.1:4096` — host process, `X-OC-Key` header gate + agent Basic auth ([docs](docs/opencode.md)) |
+| `opencode.prmcn.dynv6.net` | `172.20.0.1:4096` — host process, agent Basic auth ([docs](docs/opencode.md)) |
 | `karakeep.prmcn.dynv6.net` | `karakeep:3000`, Karakeep's own auth (`noindex`) |
 
 Which hostname belongs to which tenant is decided by the nohonu backend from

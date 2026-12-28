@@ -113,11 +113,9 @@ the dedicated `opencode` user (no sudo, not in the `docker` group), with its
 home `/home/opencode` at mode `700`. It cannot read `/home/debian`, `/etc/edge`,
 `/srv/edge`, or the Docker socket. Its blast radius is its own home: repos,
 toolchains, provider credentials, `gh_token`, and client SSH keys. Treat the
-public vhost as a privileged console: TLS, a required `X-OC-Key` header checked
-by Caddy (value in `/etc/edge/edge.env`, redacted from access logs), a
-48-character Basic-auth password, and the fail2ban jail protect it. This is
-still two shared secrets rather than MFA; stronger containment would move the
-agent into its own container or VM with narrowly scoped credentials.
+public vhost as a privileged console: TLS, a 48-character Basic-auth password,
+and the fail2ban jail protect it. If the exposure needs to shrink, put the vhost
+behind Tailscale/WireGuard or require the app's `X-OC-Key` header.
 
 Public app containers run on separate networks and cannot reach opencode: ufw
 allows `172.20.0.250` (the proxy) to port 4096 only.

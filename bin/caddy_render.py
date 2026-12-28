@@ -26,7 +26,6 @@ DEFAULT_OUTPUT = ROOT / "sites"
 HEADER = "# Generated from caddy-policy.json by bin/caddy_render.py; do not edit.\n"
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 HEADER_NAME_RE = re.compile(r"^[A-Za-z0-9-]+$")
-ENV_NAME_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 AUTH_MODES = {"authelia", "basic_auth", "app_auth", "public", "portal", "custom_domain_tls"}
 HEADERS_PROFILES = {"security_headers", "customer_headers"}
 TLS_MODES = {"dns_ovh", "on_demand"}
@@ -126,22 +125,6 @@ def validate_manifest(policy):
             value = entry["flush_interval"]
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 errors.append(f"{host}: flush_interval must be a number")
-        if "header_gate" in entry:
-            gate = entry["header_gate"]
-            if kind != "proxy":
-                errors.append(f"{host}: header_gate is only valid on proxy hosts")
-            if not isinstance(gate, dict) or set(gate) != {"header", "env", "status"}:
-                errors.append(f"{host}: header_gate must have exactly header, env and status")
-            else:
-                if not isinstance(gate["header"], str) or not HEADER_NAME_RE.match(gate["header"]):
-                    errors.append(f"{host}: header_gate.header is invalid")
-                if not isinstance(gate["env"], str) or not ENV_NAME_RE.match(gate["env"]):
-                    errors.append(f"{host}: header_gate.env is invalid")
-                status = gate["status"]
-                if isinstance(status, bool) or not isinstance(status, int) or not 400 <= status < 500:
-                    errors.append(f"{host}: header_gate.status must be a 4xx integer")
-            if entry.get("paths") is not None:
-                errors.append(f"{host}: header_gate requires the default catch-all proxy body")
         if "tls_mode" in entry and entry["tls_mode"] not in TLS_MODES:
             errors.append(f"{host}: invalid tls_mode {entry.get('tls_mode')!r}")
         if kind == "proxy":
@@ -306,13 +289,6 @@ def render_host(host, entry):
         lines.append(f"{indent}{matcher} path {' '.join(item['match'])}")
         for name, value in item["headers"].items():
             lines.append(f"{indent}header {matcher} {name} {quote(value)}")
-
-    gate = entry.get("header_gate")
-    if gate:
-        slug = re.sub(r"[^a-z0-9]+", "_", host.lower()).strip("_")
-        matcher = f"@gate_missing_{slug}"
-        lines.append(f"{indent}{matcher} not header {gate['header']} {{${gate['env']}}}")
-        lines.append(f"{indent}respond {matcher} {gate['status']}")
 
     kind = entry["kind"]
     auth = entry.get("auth")

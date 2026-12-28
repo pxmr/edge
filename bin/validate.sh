@@ -5,10 +5,6 @@ cd "$(dirname "$0")/.."
 
 IMAGE="${IMAGE:-edge-caddy}"
 AUTH="${STATS_AUTH_FILE:-/etc/edge/stats-auth}"
-# Caddy substitutes env placeholders while adapting the Caddyfile. Production
-# gets the real key from /etc/edge/edge.env; validation only needs a non-empty
-# placeholder so the header-gate matcher compiles.
-GATE_KEY="${OPENCODE_GATE_KEY:-validation-placeholder}"
 
 # Caddy resolves {file.*} while loading the config and refuses to start without
 # the report's basic-auth hash, so a missing file is a validation error rather
@@ -36,7 +32,6 @@ fi
 
 # Mount only what the config reads, so validation never sees .git or .env.
 docker run --rm \
-	-e "OPENCODE_GATE_KEY=$GATE_KEY" \
 	-v "$AUTH":/etc/edge/stats-auth:ro \
 	-v "$PWD/Caddyfile":/etc/caddy/Caddyfile:ro \
 	-v "$PWD/sites":/etc/caddy/sites:ro \
@@ -50,7 +45,6 @@ docker run --rm \
 COMPILED="$(mktemp)"
 trap 'rm -f "$COMPILED"' EXIT
 docker run --rm \
-	-e "OPENCODE_GATE_KEY=$GATE_KEY" \
 	-v "$AUTH":/etc/edge/stats-auth:ro \
 	-v "$PWD/Caddyfile":/etc/caddy/Caddyfile:ro \
 	-v "$PWD/sites":/etc/caddy/sites:ro \

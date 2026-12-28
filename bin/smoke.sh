@@ -32,15 +32,14 @@ for host in $HOSTS; do
 		code=$(probe "$host" "$path")
 		attempt=$((attempt + 1))
 	done
-	# logs.unrom.com is behind basic auth and opencode requires the X-OC-Key
-	# header, so 401 is their healthy answer: TLS negotiated and Caddy served
-	# the site. Everything else must be 2xx/3xx.
+	# logs.unrom.com is behind basic auth, so 401 is its healthy answer: TLS
+	# negotiated and Caddy served the site. Everything else must be 2xx/3xx.
 	ok=0
 	case "$code" in
 		2*|3*) ok=1 ;;
 		401)
 			case "$host" in
-				logs.unrom.com|opencode.prmcn.dynv6.net) ok=1 ;;
+				logs.unrom.com) ok=1 ;;
 			esac
 			;;
 	esac
