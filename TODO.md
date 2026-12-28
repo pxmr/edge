@@ -93,10 +93,10 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
       removed `/srv/umami`.
 - [x] Publish hardvoxel image from CI, add `stacks/hardvoxel/compose.yaml` +
       `pin-hardvoxel.yml`, cut over live and remove `/srv/hardvoxel`.
-- [x] Audited remaining `/srv` entries: only live data/source dirs remain
-      (authelia data, immich data, karakeep data, kuma-backups, backup);
-      removed empty `/srv/seafile` and stale `/srv/karakeep/compose.yaml`
-      symlink; versioned analytics refresh scripts under
+- [x] Audited remaining `/srv` entries: only live data dirs remain (authelia
+      data, immich data, karakeep data, kuma-backups); removed empty
+      `/srv/seafile`, stale `/srv/karakeep/compose.yaml` symlink and obsolete
+      ad-hoc `/srv/backup` snapshots; versioned analytics refresh scripts under
       `stacks/analytics/scripts/` and removed `/srv/analytics`.
 - [x] Split Umami: public collector paths on `stats.unrom.com`, admin UI
       `umami.prmcn.dynv6.net` behind Authelia; fresh-DB admin password guard
