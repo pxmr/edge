@@ -1,6 +1,6 @@
 # Generated from caddy-policy.json by bin/caddy_render.py; do not edit.
-# logs.unrom.com: static, auth=basic_auth
-logs.unrom.com {
+# logs.prmcn.dynv6.net: static, auth=basic_auth
+logs.prmcn.dynv6.net {
 	import security_headers
 	header X-Robots-Tag "noindex, nofollow"
 	basic_auth {

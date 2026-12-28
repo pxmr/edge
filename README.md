@@ -52,7 +52,7 @@ and hand-installed copies of the systemd units.
 | `www.hardvoxel.com` | 301 → `hardvoxel.com`                                        |
 | `stats.unrom.com` | public collector paths only (`/script.js`, `/recorder.js`, `/api/send`, `/api/record`) → `umami:3000`; other paths 404 (`noindex`) |
 | `umami.prmcn.dynv6.net` | `umami:3000`, Authelia forward_auth (`noindex`)              |
-| `logs.unrom.com`  | static `stats-report` volume, basic auth (`noindex`)          |
+| `logs.prmcn.dynv6.net`  | static `stats-report` volume, basic auth (`noindex`)          |
 | `auth.prmcn.dynv6.net` | `authelia:9091` (SSO + MFA portal)                            |
 | `analytics.prmcn.dynv6.net` | `analytics:8787`, Authelia forward_auth (`noindex`)        |
 | `immich.prmcn.dynv6.net` | `immich-server:2283`, Immich's own auth (`noindex`)             |
@@ -284,7 +284,7 @@ cd /srv/edge
 docker network create --subnet 172.20.0.0/16 edge
 sudo install -D -m 600 -o "$USER" -g "$(id -gn)" .env.example /etc/edge/edge.env
 $EDITOR /etc/edge/edge.env
-# Report password for logs.unrom.com (see "Traffic logs")
+# Report password for logs.prmcn.dynv6.net (see "Traffic logs")
 docker run --rm -it caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 caddy hash-password | sudo tee /etc/edge/stats-auth >/dev/null
 sudo chmod 600 /etc/edge/stats-auth
 # /etc/edge/stats-auth is required: Caddy will not load the config without it.
@@ -342,11 +342,11 @@ docker compose logs -f goaccess               # parse errors land here
 
 `goaccess` runs `--log-format=CADDY` over `/logs/*.log` every five minutes and
 writes `index.html` to the `stats-report` volume, which Caddy serves at
-`logs.unrom.com` behind basic auth.
+`logs.prmcn.dynv6.net` behind basic auth.
 
 - Country and ASN panels stay empty until MaxMind databases are mounted; add
   `GeoLite2-City.mmdb` / `GeoLite2-ASN.mmdb` and pass `--geoip-database`.
-- Before deploying, point DNS for `logs.unrom.com` at this host (Caddy needs a
+- Before deploying, point DNS for `logs.prmcn.dynv6.net` at this host (Caddy needs a
   certificate for the smoke test) and create `/etc/edge/stats-auth` with a hash
   from `caddy hash-password`.
 - The file must be **root-owned**, mode 600. The container drops

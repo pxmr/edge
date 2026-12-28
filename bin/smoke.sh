@@ -3,7 +3,7 @@
 # SMOKE_TARGET overrides the address to probe (default: loopback on the host).
 set -eu
 
-HOSTS="nohonu.com www.nohonu.com unrom.com www.unrom.com veodee.com www.veodee.com namecada.com www.namecada.com hardvoxel.com www.hardvoxel.com stats.unrom.com logs.unrom.com auth.prmcn.dynv6.net analytics.prmcn.dynv6.net umami.prmcn.dynv6.net seafile.prmcn.dynv6.net doku.prmcn.dynv6.net beszel.prmcn.dynv6.net uptime-kuma.prmcn.dynv6.net opencode.prmcn.dynv6.net karakeep.prmcn.dynv6.net"
+HOSTS="nohonu.com www.nohonu.com unrom.com www.unrom.com veodee.com www.veodee.com namecada.com www.namecada.com hardvoxel.com www.hardvoxel.com stats.unrom.com logs.prmcn.dynv6.net auth.prmcn.dynv6.net analytics.prmcn.dynv6.net umami.prmcn.dynv6.net seafile.prmcn.dynv6.net doku.prmcn.dynv6.net beszel.prmcn.dynv6.net uptime-kuma.prmcn.dynv6.net opencode.prmcn.dynv6.net karakeep.prmcn.dynv6.net"
 TARGET="${SMOKE_TARGET:-127.0.0.1}"
 
 # A host added in this deploy has no certificate yet, so its first requests fail
@@ -32,14 +32,14 @@ for host in $HOSTS; do
 		code=$(probe "$host" "$path")
 		attempt=$((attempt + 1))
 	done
-	# logs.unrom.com is behind basic auth, so 401 is its healthy answer: TLS
+	# logs.prmcn.dynv6.net is behind basic auth, so 401 is its healthy answer: TLS
 	# negotiated and Caddy served the site. Everything else must be 2xx/3xx.
 	ok=0
 	case "$code" in
 		2*|3*) ok=1 ;;
 		401)
 			case "$host" in
-				logs.unrom.com) ok=1 ;;
+				logs.prmcn.dynv6.net) ok=1 ;;
 			esac
 			;;
 	esac

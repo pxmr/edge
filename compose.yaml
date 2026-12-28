@@ -32,7 +32,7 @@ services:
       - caddy-config:/config
       # Access logs written by snippets/logging.caddyfile.
       - access-logs:/var/log/caddy
-      # GoAccess's generated report, served at logs.unrom.com.
+      # GoAccess's generated report, served at logs.prmcn.dynv6.net.
       - stats-report:/srv/stats:ro
       # Basic-auth hash for that report. Caddy resolves {file.*} while loading
       # the config and refuses to start without it, so the file is required.
@@ -97,7 +97,7 @@ services:
 
   # Regenerates the traffic report from Caddy's access logs every five minutes.
   # No network, no ports, no shell beyond the loop: the report is a file, and
-  # Caddy serves it at logs.unrom.com. Opt in with `--profile stats`.
+  # Caddy serves it at logs.prmcn.dynv6.net. Opt in with `--profile stats`.
   #
   # Requires the access-logs volume written by the log snippet. Country and
   # ASN panels stay empty until a MaxMind database is mounted (see README).

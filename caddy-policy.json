@@ -316,7 +316,7 @@
         }
       ]
     },
-    "logs.unrom.com": {
+    "logs.prmcn.dynv6.net": {
       "kind": "static",
       "auth": "basic_auth",
       "headers_profile": "security_headers",
@@ -496,7 +496,7 @@
       "uptime-kuma.prmcn.dynv6.net"
     ],
     "logs": [
-      "logs.unrom.com"
+      "logs.prmcn.dynv6.net"
     ],
     "namecada": [
       "namecada.com",

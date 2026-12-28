@@ -161,7 +161,7 @@ health-gated. `nohonu` and `umami` remain manual stateful stacks.
 
 ## Known risks, ranked
 
-1. **`logs.unrom.com` 401s are outside fail2ban.** That site has no access log
+1. **`logs.prmcn.dynv6.net` 401s are outside fail2ban.** That site has no access log
    (it would duplicate the report), so its Basic auth is unthrottled. The
    report is low value; revisit if it starts getting hit.
 2. **No CSP or `X-Frame-Options`.** HSTS, `nosniff` and the referrer policy are
