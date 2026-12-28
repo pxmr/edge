@@ -57,7 +57,7 @@
     "opencode.prmcn.dynv6.net": [
       {
         "path": "/",
-        "status": 200
+        "status": 401
       },
       {
         "path": "/api/info",
@@ -188,7 +188,12 @@
       "log": "/var/log/caddy/opencode.log",
       "headers_profile": "security_headers",
       "encode": true,
-      "flush_interval": -1
+      "flush_interval": -1,
+      "header_gate": {
+        "header": "X-OC-Key",
+        "env": "OPENCODE_GATE_KEY",
+        "status": 401
+      }
     },
     "doku.prmcn.dynv6.net": {
       "kind": "proxy",

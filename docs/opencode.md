@@ -10,9 +10,10 @@ service name on the `edge` network, and the reason is in "Why not a container".
 
 ```
 phone / desktop app / TUI
-        │  https, Basic auth (user "opencode")
+        │  https, X-OC-Key header + Basic auth (user "opencode")
         ▼
 Caddy  opencode.prmcn.dynv6.net          sites/opencode.caddyfile
+        │  401 unless X-OC-Key matches OPENCODE_GATE_KEY
         │  reverse_proxy 172.20.0.1:4096
         ▼
 host   opencode.service (systemd)       172.20.0.1:4096
@@ -22,9 +23,10 @@ host   opencode.service (systemd)       172.20.0.1:4096
 
 DNS: each `*.prmcn.dynv6.net` hostname used by the proxy has an explicit A
 record to this host's public IP. Caddy issues one certificate per name via
-HTTP-01 and renews it. Clients using Basic auth should use
-`opencode.prmcn.dynv6.net` directly; do not add redirect aliases, since
-redirects can drop the `Authorization` header.
+HTTP-01 and renews it. Clients must send the `X-OC-Key` header on every
+request; Caddy rejects missing or wrong values with 401 before proxying (the
+header is redacted in access logs). Use `opencode.prmcn.dynv6.net` directly; do
+not add redirect aliases, since redirects can drop the header or `Authorization`.
 
 ## Why not a container
 
@@ -106,7 +108,12 @@ Read by systemd, never by the repo, never in `ExecStart` (no `ps` leak).
 `opencode auth import` puts provider credentials in the agent's own store under
 `~/.local/share/opencode`, `600`.
 
-Rotate:
+The Caddy header gate value lives in `/etc/edge/edge.env`, `600 debian`,
+under `OPENCODE_GATE_KEY=…` (see `.env.example`). Caddy substitutes it into the
+Caddyfile at load/reload; it is never committed and is redacted from access
+logs.
+
+Rotate the Basic-auth password:
 
 ```sh
 NEW=$(openssl rand -hex 24)
@@ -114,25 +121,40 @@ sudo sed -i "s|^OPENCODE_PASSWORD=.*|OPENCODE_PASSWORD=$NEW|" /etc/opencode/serv
 sudo systemctl restart opencode
 ```
 
-Rotation invalidates every paired client (app profiles, browser cookies).
+Rotate the header gate and recreate Caddy so the container gets the new env:
+
+```sh
+NEW=$(openssl rand -hex 32)
+sudo sed -i "s|^OPENCODE_GATE_KEY=.*|OPENCODE_GATE_KEY=$NEW|" /etc/edge/edge.env
+cd /srv/edge && sudo docker compose up -d --force-recreate --wait caddy
+```
+
+Both rotations invalidate every configured client (app profiles, browser
+cookies).
 
 ## Connecting a client
 
-Manual entry, which is what the app stores:
+Manual entry, which is what the app stores (the desktop/mobile app supports
+custom headers and Basic-auth credentials):
 
 ```
 URL       https://opencode.prmcn.dynv6.net
 Username  opencode
 Password  the value in /etc/opencode/server.env
+Header    X-OC-Key: the value in /etc/edge/edge.env
 ```
 
 `opencode pair` refuses to run against a standalone server ("Pairing requires
-the background service"), but the endpoint behind it is served here, so a
-one-time link can be minted directly:
+the background service"), but the endpoint behind it is served here. A
+one-time response can be minted directly, but opening the resulting link in a
+plain browser fails the header gate; use the app's custom-header config or
+the SSH tunnel below:
 
 ```sh
 PW=$(sudo sed -n 's/^OPENCODE_PASSWORD=//p' /etc/opencode/server.env)
-C=$(curl -s -X POST -u "opencode:$PW" https://opencode.prmcn.dynv6.net/api/pair | jq -r .code)
+KEY=$(sudo sed -n 's/^OPENCODE_GATE_KEY=//p' /etc/edge/edge.env)
+C=$(curl -s -X POST -H "X-OC-Key: $KEY" -u "opencode:$PW" \
+  https://opencode.prmcn.dynv6.net/api/pair | jq -r .code)
 echo "https://opencode.prmcn.dynv6.net/auth/connect/$C"
 ```
 
@@ -150,23 +172,22 @@ then `OPENCODE_PASSWORD=… opencode --server http://127.0.0.1:4096`.
 ## Verifying
 
 ```sh
-curl -s -o /dev/null -w '%{http_code}\n' -u "opencode:$PW" https://opencode.prmcn.dynv6.net/api/info   # 200
-curl -s -o /dev/null -w '%{http_code}\n' https://opencode.prmcn.dynv6.net/api/info                     # 401
-curl -s -o /dev/null -w '%{http_code}\n' http://<public-ip>:4096/api/info                              # timeout
-systemd-analyze security opencode | tail -1                                                           # 4.3 OK
-sudo ss -ltn | grep 4096                                                                              # 172.20.0.1:4096 only
+PW=$(sudo sed -n 's/^OPENCODE_PASSWORD=//p' /etc/opencode/server.env)
+KEY=$(sudo sed -n 's/^OPENCODE_GATE_KEY=//p' /etc/edge/edge.env)
+curl -s -o /dev/null -w '%{http_code}\n' -H "X-OC-Key: $KEY" -u "opencode:$PW" https://opencode.prmcn.dynv6.net/api/info   # 200
+curl -s -o /dev/null -w '%{http_code}\n' -u "opencode:$PW" https://opencode.prmcn.dynv6.net/api/info                      # 401 (gate)
+curl -s -o /dev/null -w '%{http_code}\n' -H "X-OC-Key: $KEY" https://opencode.prmcn.dynv6.net/api/info                    # 401 (Basic auth)
+curl -s -o /dev/null -w '%{http_code}\n' https://opencode.prmcn.dynv6.net/                                             # 401 (gate)
+curl -s -o /dev/null -w '%{http_code}\n' http://<public-ip>:4096/api/info                                             # timeout
+systemd-analyze security opencode | tail -1                                                                           # 4.3 OK
+sudo ss -ltn | grep 4096                                                                                              # 172.20.0.1:4096 only
 ```
 
 ## Known gaps
 
-- **One secret gates a shell.** No rate limiting, no second factor, no
-  per-device revocation beyond rotating the password. A required
-  `X-OC-Key` header (the app supports custom headers) or an authenticated
-  proxy in front would fix this.
-- **The agent shares the account with `NOPASSWD: ALL` sudo.** Blocked today by
-  `NoNewPrivileges`; a dedicated non-sudo user would remove the dependency on
-  that single flag.
-- **`/` serves the client shell unauthenticated.** The API is 401 without
-  credentials; the login page being public is normal for a web client.
+- **Two shared secrets gate a shell.** The `X-OC-Key` header and the Basic-auth
+  password are independent, but there is still no MFA or per-device revocation
+  beyond rotating both. Stronger containment would run the agent in its own
+  container or VM with narrowly scoped credentials.
 - **SSE and long tool calls** mean reloads and deploys should use Caddy's
   `grace_period` (already set globally) rather than restarting Caddy mid-run.

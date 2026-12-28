@@ -4,6 +4,8 @@ opencode.prmcn.dynv6.net {
 	encode zstd gzip
 	import security_headers
 	import logging opencode
+	@gate_missing_opencode_prmcn_dynv6_net not header X-OC-Key {$OPENCODE_GATE_KEY}
+	respond @gate_missing_opencode_prmcn_dynv6_net 401
 	reverse_proxy 172.20.0.1:4096 {
 		flush_interval -1
 	}

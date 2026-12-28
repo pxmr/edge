@@ -295,6 +295,7 @@ def run_suite(image, policy_path):
     policy = json.loads(policy_path.read_text())
     hosts = policy["hosts"]
     errors = []
+    gate_key = os.environ.get("OPENCODE_GATE_KEY", "integration-test-gate-key")
 
     # Generate an ephemeral basic-auth hash if the caller did not provide one.
     temp_files = []
@@ -314,6 +315,7 @@ def run_suite(image, policy_path):
 
     adapt = docker(
         "run", "--rm",
+        "-e", f"OPENCODE_GATE_KEY={gate_key}",
         "-v", f"{auth_file}:/etc/edge/stats-auth:ro",
         "-v", f"{ROOT / 'Caddyfile'}:/etc/caddy/Caddyfile:ro",
         "-v", f"{ROOT / 'sites'}:/etc/caddy/sites:ro",
@@ -439,6 +441,8 @@ def run_suite(image, policy_path):
                         "Remote-Name": "Attacker",
                         "X-Test-Auth": "allow",
                     }
+                    if entry.get("header_gate"):
+                        spoof[entry["header_gate"]["header"]] = gate_key
                     status, _, body = http_request(port, wire_host, path, method, spoof)
                     request_count += 1
                     records = recorder.since(before)
@@ -481,6 +485,22 @@ def run_suite(image, policy_path):
                     else:
                         if auth_hits:
                             errors.append(prefix + f"{method} {path}: non-authelia route called forward_auth")
+
+        # Header gate: missing or wrong key must be rejected by Caddy before
+        # reaching the upstream, for every gated host.
+        for host, entry in hosts.items():
+            gate = entry.get("header_gate")
+            if not gate:
+                continue
+            wire_host = host.replace("*", "policy-probe", 1)
+            for bad in ({}, {gate["header"]: gate_key + "-wrong"}):
+                before = recorder.snapshot()
+                status, _, _ = http_request(port, wire_host, "/api/info", "GET", bad)
+                request_count += 1
+                if status != gate["status"]:
+                    errors.append(f"{host}: missing/wrong gate header status {status} != {gate['status']}")
+                if recorder.since(before):
+                    errors.append(f"{host}: missing/wrong gate header reached upstream")
 
         # Authelia denial must not reach the upstream.
         deny_host = "analytics.prmcn.dynv6.net"
@@ -735,6 +755,8 @@ def run_suite(image, policy_path):
             errors.append("upstream outage: unexpectedly called forward_auth")
 
         # --- fail2ban / access-log contract checks -------------------------
+        opencode_gate = hosts["opencode.prmcn.dynv6.net"]["header_gate"]
+        opencode_gate_headers = {opencode_gate["header"]: gate_key}
         login_failures = [
             ("immich.prmcn.dynv6.net", "/api/auth/login", "POST", 401,
              {"X-Test-Login-Fail": "yes", "Content-Type": "application/json"}),
@@ -753,9 +775,10 @@ def run_suite(image, policy_path):
             ("karakeep.prmcn.dynv6.net", "/api/auth/sign-in/email", "POST", 401,
              {"X-Test-Login-Fail": "yes", "Content-Type": "application/json"}),
             ("opencode.prmcn.dynv6.net", "/api/info", "GET", 401,
-             {"X-Test-Login-Fail": "yes"}),
+             {"X-Test-Login-Fail": "yes", **opencode_gate_headers}),
             ("opencode.prmcn.dynv6.net", "/api/info", "GET", 401,
-             {"X-Test-Login-Fail": "yes", "Authorization": "Basic dGVzdDp3cm9uZw=="}),
+             {"X-Test-Login-Fail": "yes", "Authorization": "Basic dGVzdDp3cm9uZw==",
+              **opencode_gate_headers}),
         ]
         for wire_host, path, method, expected_status, headers in login_failures:
             status, _, _ = http_request(port, wire_host, path, method, headers)
@@ -857,6 +880,8 @@ def run_suite(image, policy_path):
                     break
                 time.sleep(0.05)
             if expected_uri == "/api/info":
+                if gate_key in log_path.read_text():
+                    errors.append("opencode access log leaked X-OC-Key value")
                 with_auth = [(l, o) for l, o in matching_status_uri
                              if (o.get("request", {}).get("headers", {}) or {}).get("Authorization")]
                 if len(with_auth) != 1:

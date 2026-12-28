@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import urllib.parse
 from pathlib import Path
@@ -21,6 +22,8 @@ from pathlib import Path
 AUTH_MODES = {"authelia", "basic_auth", "app_auth", "public", "portal", "custom_domain_tls"}
 KINDS = {"proxy", "redirect", "static"}
 REDIRECT_SUFFIXES = ("", "{http.request.uri}", "{uri}")
+HEADER_NAME_RE = re.compile(r"^[A-Za-z0-9-]+$")
+ENV_NAME_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 
 
 def walk_handlers(node):
@@ -203,11 +206,33 @@ def route_matcher_matches(route, path):
     return any(match_path_pattern(p, path) for p in matcher.get("path") or [])
 
 
-def scan_nested_matches(node, errors, path="route", allow_trailing_dot_guard=False):
+def parse_header_gate_matcher(matcher):
+    """Return the header name for a `not header NAME [VALUE]` matcher, or None."""
+    if not isinstance(matcher, dict) or set(matcher) != {"not"}:
+        return None
+    inner = matcher.get("not")
+    if not isinstance(inner, list) or len(inner) != 1 or not isinstance(inner[0], dict):
+        return None
+    if set(inner[0]) != {"header"}:
+        return None
+    headers = inner[0].get("header")
+    if not isinstance(headers, dict) or len(headers) != 1:
+        return None
+    name, values = next(iter(headers.items()))
+    if not isinstance(values, list) or len(values) != 1:
+        return None
+    if not isinstance(values[0], str) or not values[0]:
+        return None
+    return name
+
+
+def scan_nested_matches(node, errors, path="route", allow_trailing_dot_guard=False,
+                        allow_header_gate=None):
     """Scan request-path route objects for unsupported matchers/path patterns."""
     if isinstance(node, list):
         for i, item in enumerate(node):
-            scan_nested_matches(item, errors, f"{path}[{i}]", allow_trailing_dot_guard)
+            scan_nested_matches(item, errors, f"{path}[{i}]", allow_trailing_dot_guard,
+                                allow_header_gate)
         return
     if isinstance(node, dict):
         if isinstance(node.get("handler"), str):
@@ -222,7 +247,11 @@ def scan_nested_matches(node, errors, path="route", allow_trailing_dot_guard=Fal
                 errors.append(f"{path}: unsupported nested match shape")
                 return
             matcher = match[0]
-            if set(matcher) == {"header_regexp"} and allow_trailing_dot_guard:
+            gate_header = parse_header_gate_matcher(matcher)
+            if gate_header is not None and allow_header_gate is not None and \
+                    gate_header.lower() == allow_header_gate["header"].lower():
+                pass
+            elif set(matcher) == {"header_regexp"} and allow_trailing_dot_guard:
                 header_re = matcher.get("header_regexp")
                 host_re = header_re.get("Host") if isinstance(header_re, dict) else None
                 if not isinstance(header_re, dict) or set(header_re) != {"Host"} or not isinstance(host_re, dict):
@@ -251,7 +280,8 @@ def scan_nested_matches(node, errors, path="route", allow_trailing_dot_guard=Fal
             child = node.get(key)
             if isinstance(child, list):
                 for i, item in enumerate(child):
-                    scan_nested_matches(item, errors, f"{path}/{key}[{i}]", allow_trailing_dot_guard)
+                    scan_nested_matches(item, errors, f"{path}/{key}[{i}]", allow_trailing_dot_guard,
+                                        allow_header_gate)
 
 
 ROUTING_HANDLERS = {"reverse_proxy", "file_server", "static_response", "redir", "subroute", "authentication"}
@@ -429,6 +459,67 @@ def validate_trailing_dot_guard(route, expected_status, errors, host):
             errors.append(f"{host}: trailing-dot guard statuses {statuses} != [{expected_status}]")
 
 
+def validate_header_gate(host, entry, route, errors):
+    prefix = f"{host}: "
+    gate = entry.get("header_gate")
+    if gate is None:
+        return
+    expected_header = gate["header"].lower()
+    expected_status = gate["status"]
+    matched = []
+
+    def contains_proxy(node):
+        if isinstance(node, dict):
+            if node.get("handler") == "reverse_proxy":
+                return True
+            return any(contains_proxy(v) for k, v in node.items() if k in ("handle", "routes"))
+        if isinstance(node, list):
+            return any(contains_proxy(v) for v in node)
+        return False
+
+    def visit_routes(node):
+        if isinstance(node, dict):
+            for value in node.values():
+                visit_routes(value)
+            return
+        if not isinstance(node, list):
+            return
+        gate_indexes = []
+        first_proxy = None
+        for i, item in enumerate(node):
+            if isinstance(item, dict):
+                match = item.get("match")
+                matcher = match[0] if isinstance(match, list) and len(match) == 1 else None
+                header = parse_header_gate_matcher(matcher) if matcher is not None else None
+                if header is not None:
+                    if header.lower() != expected_header:
+                        errors.append(prefix + f"header gate header {header!r} != expected {expected_header!r}")
+                    else:
+                        matched.append(item)
+                        gate_indexes.append(i)
+                        handlers = item.get("handle") or []
+                        if len(handlers) != 1 or not isinstance(handlers[0], dict) or \
+                                handlers[0].get("handler") != "static_response":
+                            errors.append(prefix + "header gate route must contain exactly one static_response")
+                        else:
+                            status = handlers[0].get("status_code")
+                            try:
+                                status = int(status)
+                            except (TypeError, ValueError):
+                                pass
+                            if status != expected_status:
+                                errors.append(prefix + f"header gate status {status!r} != expected {expected_status}")
+                if first_proxy is None and contains_proxy(item):
+                    first_proxy = i
+            visit_routes(item)
+        if gate_indexes and first_proxy is not None and min(gate_indexes) > first_proxy:
+            errors.append(prefix + "header gate route must precede the reverse_proxy route")
+
+    visit_routes(route["raw"])
+    if len(matched) != 1:
+        errors.append(prefix + f"expected exactly one header gate route for {gate['header']!r}, found {len(matched)}")
+
+
 def validate_paths(host, entry, route, server, auth_cfg, errors):
     """Validate path/method routing and auth inheritance for a proxy host."""
     prefix = f"{host}: "
@@ -443,6 +534,7 @@ def validate_paths(host, entry, route, server, auth_cfg, errors):
         errors,
         f"{host} route",
         allow_trailing_dot_guard=bool(reject_status),
+        allow_header_gate=entry.get("header_gate"),
     )
     if reject_status:
         validate_trailing_dot_guard(route, reject_status, errors, host)
@@ -661,6 +753,22 @@ def validate_top_level(compiled, policy, errors):
             status = entry["reject_trailing_dot_status"]
             if not isinstance(status, int) or not 400 <= status < 500:
                 errors.append(f"{host}: reject_trailing_dot_status must be a 4xx integer")
+        if "header_gate" in entry:
+            gate = entry["header_gate"]
+            if entry.get("kind") != "proxy":
+                errors.append(f"{host}: header_gate is only valid on proxy hosts")
+            if not isinstance(gate, dict) or set(gate) != {"header", "env", "status"}:
+                errors.append(f"{host}: header_gate must have exactly header, env and status")
+            else:
+                if not isinstance(gate["header"], str) or not HEADER_NAME_RE.match(gate["header"]):
+                    errors.append(f"{host}: invalid header_gate.header {gate['header']!r}")
+                if not isinstance(gate["env"], str) or not ENV_NAME_RE.match(gate["env"]):
+                    errors.append(f"{host}: invalid header_gate.env {gate['env']!r}")
+                status = gate["status"]
+                if isinstance(status, bool) or not isinstance(status, int) or not 400 <= status < 500:
+                    errors.append(f"{host}: header_gate.status must be a 4xx integer")
+            if entry.get("paths") is not None:
+                errors.append(f"{host}: header_gate requires the default catch-all proxy body")
     return hosts, auth, policy.get("on_demand_tls_ask")
 
 
@@ -812,6 +920,7 @@ def validate_host(host, entry, route, server, writers, policy, auth_cfg, policy_
         files = log_files_for_host(server, writers, host)
         if files != [entry["log"]]:
             errors.append(prefix + f"access log files {files} != expected [{entry['log']}]")
+    validate_header_gate(host, entry, route, errors)
 
 
 def run_check(compiled_path, policy_path):

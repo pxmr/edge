@@ -32,6 +32,10 @@
 		# path alone is what traffic statistics need.
 		format filter {
 			request>uri regexp `\?.*` ""
+			# Extra header gate for the opencode vhost. Caddy logs the
+			# canonical header name and only redacts Authorization/Cookie
+			# by default, so scrub the gate value explicitly.
+			request>headers>X-Oc-Key regexp `.*` "REDACTED"
 		}
 	}
 }
