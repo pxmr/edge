@@ -52,12 +52,11 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
       document rotation.
 - [ ] **Inventory nohonu/veodee:** record their compose files, environment keys
       and volumes and fill their "Secrets" column in `docs/deployment.md`.
-- [ ] **Finish stack layout migration:** cut over the remaining app stacks
-      (`namecada`, `veodee`, `nohonu`, `hardvoxel`, `umami`, and other
-      `/srv/<app>` stacks) to edge-owned manifests without losing named
-      volumes, explicitly preserve volume names (`umami_db-data`,
-      `nohonu_nohonu_data`, `edge_*`), and remove old `/srv/<app>` stacks after
-      each successful cutover.
+- [ ] **Finish stack layout migration:** cut over the remaining stacks
+      (`authelia`, `umami`, `hardvoxel`) to edge-owned manifests without
+      losing named volumes, explicitly preserve volume names (`umami_db-data`,
+      `edge_*`), and remove old `/srv/<app>` stacks after each successful
+      cutover.
 - [ ] **Throwaway-host test:** validate the whole stack on a throwaway host
       before touching production (especially before Seafile upgrade/migration).
 - [ ] **Version Umami maintenance:** version `umami-backup` next to the
@@ -88,6 +87,9 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 - [x] Add adapted veodee manifest at `stacks/veodee/compose.yaml`; cut over
       live veodee, switch app-deploy, add `pin-veodee.yml`, remove
       `/srv/veodee`.
+- [x] Add adapted nohonu manifest at `stacks/nohonu/compose.yaml` (explicit
+      `nohonu_nohonu_data` volume preserved); cut over live nohonu, add
+      `pin-nohonu.yml`, remove `/srv/nohonu`.
 - [x] Split Umami: public collector paths on `stats.unrom.com`, admin UI
       `umami.prmcn.dynv6.net` behind Authelia; fresh-DB admin password guard
       (`stacks/umami/`).
