@@ -16,13 +16,18 @@ services:
     image: ghcr.io/umami-software/umami@sha256:3a7d6bc4a873db874c0674fd38cddb2507d416dc7beccacd19e2d196d02222a0
     restart: unless-stopped
     init: true
+    command: ["sh", "scripts/start-edge.sh"]
     environment:
       DATABASE_URL: postgresql://umami:${POSTGRES_PASSWORD}@db:5432/umami
       APP_SECRET: ${APP_SECRET}
+      UMAMI_ADMIN_PASSWORD: ${UMAMI_ADMIN_PASSWORD:-}
       HOSTNAME: 0.0.0.0
       PORT: "3000"
       DISABLE_TELEMETRY: "1"
       DISABLE_UPDATES: "1"
+    volumes:
+      - ./start-edge.sh:/app/scripts/start-edge.sh:ro
+      - ./bootstrap-admin.mjs:/app/scripts/bootstrap-admin.mjs:ro
     depends_on:
       db:
         condition: service_healthy
