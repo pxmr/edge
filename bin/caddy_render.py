@@ -86,6 +86,9 @@ def validate_manifest(policy):
             errors.append(f"{host}: encode must be a boolean")
         if "headers_profile" in entry and entry["headers_profile"] not in HEADERS_PROFILES:
             errors.append(f"{host}: invalid headers_profile {entry.get('headers_profile')!r}")
+        expected_profile = "customer_headers" if host == "*" else "security_headers"
+        if entry.get("headers_profile") != expected_profile:
+            errors.append(f"{host}: headers_profile must be {expected_profile}")
         if "headers" in entry:
             headers = entry["headers"]
             if not isinstance(headers, dict) or not headers:

@@ -1,6 +1,7 @@
 # Generated from caddy-policy.json by bin/caddy_render.py; do not edit.
 # seafile.prmcn.dynv6.net: proxy, auth=app_auth
 seafile.prmcn.dynv6.net {
+	import security_headers
 	import logging seafile
 	header X-Robots-Tag "noindex"
 	handle_path /sdoc-server/* {

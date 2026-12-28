@@ -1,6 +1,7 @@
 # Generated from caddy-policy.json by bin/caddy_render.py; do not edit.
 # immich.prmcn.dynv6.net: proxy, auth=app_auth
 immich.prmcn.dynv6.net {
+	import security_headers
 	import logging immich
 	header X-Robots-Tag "noindex"
 	reverse_proxy immich-server:2283

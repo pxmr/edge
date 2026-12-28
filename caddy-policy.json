@@ -133,6 +133,7 @@
       "upstreams": [
         "uptime-kuma:3001"
       ],
+      "headers_profile": "security_headers",
       "headers": {
         "X-Robots-Tag": "noindex, nofollow"
       }
@@ -191,6 +192,7 @@
       "upstreams": [
         "doku:9090"
       ],
+      "headers_profile": "security_headers",
       "headers": {
         "X-Robots-Tag": "noindex, nofollow"
       }
@@ -201,6 +203,7 @@
       "upstreams": [
         "beszel:8090"
       ],
+      "headers_profile": "security_headers",
       "headers": {
         "X-Robots-Tag": "noindex, nofollow"
       }
@@ -213,6 +216,7 @@
         "seadoc:80"
       ],
       "log": "/var/log/caddy/seafile.log",
+      "headers_profile": "security_headers",
       "paths": [
         {
           "match": [
@@ -251,6 +255,7 @@
         "immich-server:2283"
       ],
       "log": "/var/log/caddy/immich.log",
+      "headers_profile": "security_headers",
       "headers": {
         "X-Robots-Tag": "noindex"
       }
