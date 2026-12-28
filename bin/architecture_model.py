@@ -509,6 +509,9 @@ def check_fail2ban(policy, topo, errors):
                 fail(errors, f"{where}: action {action_name} blocktype {params.get('blocktype')!r} is not drop/reject")
             if "add element" not in raw_action or "delete element" not in raw_action:
                 fail(errors, f"{where}: action {action_name} does not add/delete set elements for bans")
+            for required in ("[Init?family=inet6]", "addr_family = ip6", "addr_type = ipv6_addr", "addr6-set-<name>"):
+                if required not in raw_action:
+                    fail(errors, f"{where}: action {action_name} lacks IPv6 conditional family support ({required})")
             table = params.get("table")
             if not table:
                 fail(errors, f"{where}: action {action_name} has no nftables table name")

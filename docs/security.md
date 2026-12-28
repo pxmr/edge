@@ -44,9 +44,11 @@ Expected: `permitrootlogin no`, `passwordauthentication no`,
 - Docker DNATs 443 to the Caddy container, so an input-chain ban would never
   see the traffic; the `*-nftables` actions hook `nftables` `forward` at
   priority -10 in their own tables and drop both TCP and UDP
-  (`meta l4proto { tcp, udp }`), so HTTP/3/QUIC cannot bypass a ban. The
-  Immich/Seafile/Karakeep jails reuse `caddy-auth-nftables` with per-jail
-  `name`/`table` overrides.
+  (`meta l4proto { tcp, udp }`), so HTTP/3/QUIC cannot bypass a ban. Their
+  `[Init?family=inet6]` sections create paired IPv6 sets/rules on demand, so
+  IPv4 and IPv6 bans both work (verified with TEST-NET ban/unban for each
+  jail). The Immich/Seafile/Karakeep jails reuse `caddy-auth-nftables` with
+  per-jail `name`/`table` overrides.
 
 ```sh
 sudo install -m 644 host/fail2ban/filter.d/caddy-opencode.conf /etc/fail2ban/filter.d/
