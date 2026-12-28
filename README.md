@@ -285,7 +285,7 @@ docker network create --subnet 172.20.0.0/16 edge
 sudo install -D -m 600 -o "$USER" -g "$(id -gn)" .env.example /etc/edge/edge.env
 $EDITOR /etc/edge/edge.env
 # Report password for logs.unrom.com (see "Traffic logs")
-docker run --rm -it caddy:2 caddy hash-password | sudo tee /etc/edge/stats-auth >/dev/null
+docker run --rm -it caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 caddy hash-password | sudo tee /etc/edge/stats-auth >/dev/null
 sudo chmod 600 /etc/edge/stats-auth
 # /etc/edge/stats-auth is required: Caddy will not load the config without it.
 docker compose up -d --build

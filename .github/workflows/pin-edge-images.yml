@@ -112,6 +112,18 @@ jobs:
           if goaccess_count != 1:
               raise SystemExit("expected one GoAccess pin in compose.yaml")
           compose.write_text(compose_text)
+
+          for doc in (pathlib.Path("README.md"), pathlib.Path(".env.example")):
+              doc_text = doc.read_text()
+              doc_text, doc_count = re.subn(
+                  r"(caddy:)[^@\s]+-alpine@sha256:[0-9a-f]+",
+                  lambda m: f"{m.group(1)}{caddy}-alpine@{alpine_digest}",
+                  doc_text,
+                  count=1,
+              )
+              if doc_count != 1:
+                  raise SystemExit(f"expected one Caddy helper pin in {doc}")
+              doc.write_text(doc_text)
           PY
           docker compose config -q
           if git diff --quiet; then
@@ -141,7 +153,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$branch"
-          git add Dockerfile compose.yaml
+          git add Dockerfile compose.yaml README.md .env.example
           git commit -m "chore(edge): pin Caddy ${CADDY_VERSION} and GoAccess ${GOACCESS_TAG}"
           git push --force origin "$branch"
           if gh pr list --head "$branch" --state open --json number --jq '.[0].number' | grep -q .; then
