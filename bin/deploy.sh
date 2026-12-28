@@ -55,7 +55,12 @@ docker compose ps -q caddy | grep -q . || container_changed=1
 apply() {
 	if [ "$rebuild" -eq 1 ] || [ "$container_changed" -eq 1 ]; then
 		docker compose up -d --wait
-	elif [ "$reload_config" -eq 1 ]; then
+	fi
+	# Reload even after a recreate/up: `docker compose up` is a no-op when
+	# compose.yaml changed without changing the container spec (e.g. a comment
+	# edit in the same commit as a site change), so the new config would
+	# otherwise never load.
+	if [ "$reload_config" -eq 1 ]; then
 		docker compose exec -T caddy caddy reload \
 			--address 127.0.0.1:2019 \
 			--config /etc/caddy/Caddyfile --adapter caddyfile
