@@ -1,0 +1,35 @@
+# namecada — adapted from the app repository's apps/site/compose.yaml plus its
+# compose.override.yaml for the target edge-owned stack layout.
+#
+# Differences from the app repo manifest:
+#   - default compose network (`namecada_default`) with service name alias
+#     `namecada`; no shared edge network
+#   - override hardening is inlined (cap_drop ALL, nginx cap_add,
+#     no-new-privileges); freshdock omitted
+#   - published image pin only
+name: namecada
+
+services:
+  namecada:
+    image: ${NAMECADA_SITE_IMAGE:-ghcr.io/pxmr/namecada-site:sha-a720e459578c05f92b458695a00356edf4735b51@sha256:32eb20a8e5bdf8ce261b81fee02c04e7e54f01fe8442872a686e63cd1025a110}
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+      - SETUID
+      - SETGID
+      - CHOWN
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1/ > /dev/null || exit 1']
+      interval: 30s
+      timeout: 5s
+      retries: 3
