@@ -60,16 +60,18 @@ services:
         required: false
     environment:
       LISTEN: /beszel_socket/beszel.sock
-      # Measure the host root and /boot through read-only mounts below instead
-      # of the container's overlay filesystem.
+      # Measure the host root and /boot through empty read-only mountpoints on
+      # those filesystems below instead of the container's overlay filesystem.
       FILESYSTEM: /extra-filesystems/root
+      # Empty value disables Beszel's Docker API client; no socket is mounted.
+      DOCKER_HOST: ""
     volumes:
       - agent-data:/var/lib/beszel-agent
       - socket:/beszel_socket
-      # No container holds a writable Docker socket; stats are read-only.
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - /:/extra-filesystems/root:ro
-      - /boot:/extra-filesystems/boot:ro
+      # Empty host directories on the root and /boot filesystems: statfs sees
+      # filesystem usage without exposing host files or the Docker daemon.
+      - /var/lib/beszel/rootfs:/extra-filesystems/root:ro
+      - /boot/beszel:/extra-filesystems/boot:ro
     read_only: true
     tmpfs:
       - /tmp
