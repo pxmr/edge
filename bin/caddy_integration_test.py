@@ -130,6 +130,8 @@ def make_handler(service):
                     status = 400
                 elif service == "seafile:80" and urllib.parse.unquote(path_only) == "/api2/client-login/":
                     status = 403
+                elif service == "karakeep:3000" and urllib.parse.unquote(path_only).lower().rstrip("/") == "/api/auth/sign-in/email":
+                    status = 401
                 elif service == "172.20.0.1:4096":
                     status = 401
                 if status is not None:
@@ -748,6 +750,8 @@ def run_suite(image, policy_path):
              {"X-Test-Login-Fail": "yes"}),
             ("seafile.prmcn.dynv6.net", "/api2/client-log%69n/", "POST", 403,
              {"X-Test-Login-Fail": "yes"}),
+            ("karakeep.prmcn.dynv6.net", "/api/auth/sign-in/email", "POST", 401,
+             {"X-Test-Login-Fail": "yes", "Content-Type": "application/json"}),
             ("opencode.prmcn.dynv6.net", "/api/info", "GET", 401,
              {"X-Test-Login-Fail": "yes"}),
             ("opencode.prmcn.dynv6.net", "/api/info", "GET", 401,
@@ -826,6 +830,7 @@ def run_suite(image, policy_path):
             ("seafile.prmcn.dynv6.net", "caddy-seafile.conf", 400, "/api2/%61uth-token/", 1),
             ("seafile.prmcn.dynv6.net", "caddy-seafile.conf", 403, "/api2/client-login/", 1),
             ("seafile.prmcn.dynv6.net", "caddy-seafile.conf", 403, "/api2/client-log%69n/", 1),
+            ("karakeep.prmcn.dynv6.net", "caddy-karakeep.conf", 401, "/api/auth/sign-in/email", 1),
             ("opencode.prmcn.dynv6.net", "caddy-opencode.conf", 401, "/api/info", 2),
         ]
         for host, filter_name, expected_status, expected_uri, expected_min in contract_checks:

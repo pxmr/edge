@@ -19,9 +19,6 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 - [ ] **Review app-auth exceptions:** Immich, Seafile, Karakeep and OpenCode
       bypass Authelia SSO/MFA and protect themselves. Review whether any can
       add MFA/SSO or document the risk acceptance and compensating controls.
-- [ ] **Karakeep fail2ban jail:** add a login-failure filter/jail using the
-      forward-chain nftables action and extend the real-Caddy log contract test;
-      verify ban/unban on host.
 - [ ] **`logs.unrom.com` brute-force/report exposure:** add a fail2ban jail
       for its Basic-auth 401s (it has no access log today, so decide how to log
       without duplicating the report) and/or move it behind Authelia; the report
@@ -84,6 +81,8 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 - [x] Split Umami: public collector paths on `stats.unrom.com`, admin UI
       `umami.prmcn.dynv6.net` behind Authelia; fresh-DB admin password guard
       (`stacks/umami/`).
+- [x] Karakeep fail2ban jail (`caddy-karakeep`, forward-chain nftables action);
+      integration contract and on-host ban/unban verified.
 - [x] Pin remaining production images (`unrom`, `namecada`, `veodee`,
       `analytics`) by immutable tag and digest; app image workflows and the
       scheduled edge analytics workflow open digest-bump PRs for review.

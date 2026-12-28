@@ -39,12 +39,14 @@ Expected: `permitrootlogin no`, `passwordauthentication no`,
 - `seafile`: parses `seafile.log` for failed `POST /api2/auth-token/` or
   `/api2/client-login/` (400/401/403), 10 failures / 10 min, 1 h ban, table
   `f2b-seafile`.
+- `karakeep`: parses `karakeep.log` for failed `POST /api/auth/sign-in/email`
+  (401), 10 failures / 10 min, 1 h ban, table `f2b-karakeep`.
 - Docker DNATs 443 to the Caddy container, so an input-chain ban would never
   see the traffic; the `*-nftables` actions hook `nftables` `forward` at
   priority -10 in their own tables and drop both TCP and UDP
   (`meta l4proto { tcp, udp }`), so HTTP/3/QUIC cannot bypass a ban. The
-  Immich/Seafile jails reuse `caddy-auth-nftables` with per-jail `name`/`table`
-  overrides.
+  Immich/Seafile/Karakeep jails reuse `caddy-auth-nftables` with per-jail
+  `name`/`table` overrides.
 
 ```sh
 sudo install -m 644 host/fail2ban/filter.d/caddy-opencode.conf /etc/fail2ban/filter.d/
