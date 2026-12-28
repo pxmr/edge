@@ -39,8 +39,8 @@ header.
   (including any unpushed commits), `.local/opt` toolchains, `.opencode/bin/opencode`,
   `.config/opencode` (skills, `gh_token`, `opencode.jsonc`), `.local/share/opencode`
   (SQLite sessions and provider auth), SSH keys and shell state.
-- `/etc/edge/opencode.env` — root `600`; supplied as the container env file
-  (the entrypoint exits if `OPENCODE_PASSWORD` is empty).
+- `/etc/edge/opencode.env` — `debian:debian` `600`; supplied as the container
+  env file (the entrypoint exits if `OPENCODE_PASSWORD` is empty).
 - Container hardening: non-root `1001:1001`, `cap_drop: ALL`,
   `no-new-privileges`, read-only root with tmpfs `/tmp` and `/dev/shm`,
   `init: true`, pids limit, 24 GiB memory cap, no Docker socket, no host PID or
