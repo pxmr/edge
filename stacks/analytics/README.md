@@ -35,8 +35,8 @@ docker compose -f compose.yaml -f compose.override.yaml up -d --wait
 
 ## Refresh
 
-The refresh script lives in the analytics source checkout at
-`/srv/analytics/scripts/umami-refresh.sh`. Install the units once:
+The refresh scripts are versioned under
+`/srv/edge/stacks/analytics/scripts/`. Install the units once:
 
 ```sh
 sudo install -m 644 /srv/edge/stacks/analytics/systemd/analytics-refresh.service \

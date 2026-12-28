@@ -10,9 +10,9 @@ OnFailure=edge-alert@%N.service
 Type=oneshot
 User=debian
 Group=debian
-WorkingDirectory=/srv/analytics
+WorkingDirectory=/srv/edge/stacks/analytics
 Environment=VIEW_DIR=/var/lib/analytics/view
-ExecStart=/srv/analytics/scripts/umami-refresh.sh
+ExecStart=/srv/edge/stacks/analytics/scripts/umami-refresh.sh
 TimeoutStartSec=15min
 NoNewPrivileges=yes
 PrivateTmp=yes
