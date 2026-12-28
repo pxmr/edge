@@ -1,0 +1,83 @@
+name: Pin analytics image
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  pin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Resolve analytics image
+        id: image
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          digest=$(docker buildx imagetools inspect "ghcr.io/${OWNER}/analytics:main" --format '{{.Manifest.Digest}}')
+          revision=$(docker buildx imagetools inspect "ghcr.io/${OWNER}/analytics:main" --format '{{json .Image}}' \
+            | python3 -c 'import json, sys; print(json.load(sys.stdin)["config"]["Labels"]["org.opencontainers.image.revision"])')
+          tag="sha-${revision:0:7}"
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+          echo "revision=${revision}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+      - name: Update pinned analytics image
+        id: pin
+        env:
+          DIGEST: ${{ steps.image.outputs.digest }}
+          TAG: ${{ steps.image.outputs.tag }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          python3 - "$DIGEST" "$TAG" "$OWNER" <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          digest, tag, owner = sys.argv[1:]
+          path = pathlib.Path("stacks/analytics/compose.yaml")
+          text = path.read_text()
+          pattern = r"(ghcr\.io/" + re.escape(owner) + r"/analytics:)[^@}\s]+@sha256:[0-9a-f]+"
+          text, count = re.subn(pattern, lambda m: f"{m.group(1)}{tag}@{digest}", text)
+          if count != 1:
+              raise SystemExit(f"expected one analytics pin, replaced {count}")
+          path.write_text(text)
+          PY
+          docker compose -f stacks/analytics/compose.yaml -f stacks/analytics/compose.override.yaml config -q
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open digest pin PR
+        if: steps.pin.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.image.outputs.tag }}
+          REVISION: ${{ steps.image.outputs.revision }}
+        run: |
+          set -euo pipefail
+          branch="chore/pin-analytics-${TAG}"
+          if gh pr list --head "$branch" --state open --json number --jq '.[0].number' | grep -q .; then
+            echo "pin PR already open for ${TAG}"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add stacks/analytics/compose.yaml
+          git commit -m "analytics: pin image to ${TAG}"
+          git push --force origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "analytics: pin image to ${TAG}" \
+            --body "Pins analytics to the immutable commit tag ${TAG} and digest built from ${REVISION}."
