@@ -804,7 +804,8 @@ def run_suite(image, policy_path):
         def compile_filter(path):
             patterns = []
             for pattern in failregex_from_filter(path):
-                translated = pattern.replace("<HOST>", r"(?:\d{1,3}\.){3}\d{1,3}")
+                # fail2ban reads the filter with ConfigParser, where %% is a literal %.
+                translated = pattern.replace("%%", "%").replace("<HOST>", r"(?:\d{1,3}\.){3}\d{1,3}")
                 patterns.append(re.compile(translated))
             return patterns
 
