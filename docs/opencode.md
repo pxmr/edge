@@ -2,9 +2,10 @@
 
 The coding agent on `metal`, published as `opencode.prmcn.dynv6.net`.
 
-Status: **live, host process under systemd** — deliberately not a container on
-`edge`. This is the one route in this repository whose upstream is not a
-service name on the `edge` network, and the reason is in "Why not a container".
+Status: **live, hardened container** from `stacks/opencode/compose.yaml` on
+its own `opencode_default` network, joined only by Caddy. The old host
+`opencode.service` must stay stopped/disabled: two OpenCode processes on one
+SQLite database corrupt it.
 
 ## Shape
 
@@ -13,86 +14,44 @@ phone / desktop app / TUI
         │  https, Basic auth (user "opencode")
         ▼
 Caddy  opencode.prmcn.dynv6.net          sites/opencode.caddyfile
-        │  reverse_proxy 172.20.0.1:4096
+        │  reverse_proxy opencode:4096 on opencode_default
         ▼
-host   opencode.service (systemd)       172.20.0.1:4096
-        │
+container opencode                       opencode:4096
+        │  uid 1001, cap_drop ALL, read-only root, no host namespaces
+        │  bind mount /home/opencode:/home/opencode
         └─ repos, tools, provider credentials, sessions
 ```
 
 DNS: each `*.prmcn.dynv6.net` hostname used by the proxy has an explicit A
 record to this host's public IP. Caddy issues one certificate per name via
-HTTP-01 and renews it. Clients using Basic auth should use
-`opencode.prmcn.dynv6.net` directly; do not add redirect aliases, since
-redirects can drop the `Authorization` header.
+HTTP-01 and renews it. Clients should use `opencode.prmcn.dynv6.net` directly;
+do not add redirect aliases, since redirects can drop the `Authorization`
+header.
 
-## Why not a container
+## Container pieces
 
-The agent needs the host's repositories and the host's toolchain, and it is the
-thing that edits code, so putting it behind a bind mount bought nothing. The
-trade-off is explicit: this vhost points at the bridge gateway, which is why
-the ufw rule below exists. If it ever moves into a container on `edge`, delete
-`172.20.0.1:4096` here in favour of `opencode:4096` and drop the ufw rule.
+- `stacks/opencode/compose.yaml` — project `opencode`, container `opencode`,
+  network `opencode_default`.
+- `stacks/opencode/Dockerfile` — Debian 13 slim (digest-pinned) plus common
+  CLI tools and the `opencode` uid/gid 1001 user. The binary and toolchains live
+  in `/home/opencode` and are bind-mounted read-write into the container.
+- `/home/opencode` — mode `700`, owner `1001:1001`; holds the 10 git repos
+  (including any unpushed commits), `.local/opt` toolchains, `.opencode/bin/opencode`,
+  `.config/opencode` (skills, `gh_token`, `opencode.jsonc`), `.local/share/opencode`
+  (SQLite sessions and provider auth), SSH keys and shell state.
+- `/etc/opencode/server.env` — root `600`; supplied as the container env file
+  (the entrypoint exits if `OPENCODE_PASSWORD` is empty).
+- Container hardening: non-root `1001:1001`, `cap_drop: ALL`,
+  `no-new-privileges`, read-only root with tmpfs `/tmp` and `/dev/shm`,
+  `init: true`, pids limit, 24 GiB memory cap, no Docker socket, no host PID or
+  network namespace and no bind mount outside `/home/opencode`.
+- Network: only Caddy joins `opencode_default`; the container publishes no
+  host port and the former ufw host-gateway rule for `172.20.0.1:4096` is
+  removed.
 
-## Host pieces
-
-`/etc/systemd/system/opencode.service`, enabled at boot:
-
-```ini
-[Unit]
-Description=OpenCode server
-After=network-online.target docker.service
-Wants=network-online.target
-
-[Service]
-Type=simple
-User=opencode
-Group=opencode
-WorkingDirectory=/home/opencode
-EnvironmentFile=/etc/opencode/server.env
-ExecStart=/home/opencode/.opencode/bin/opencode serve --hostname 172.20.0.1 --port 4096 --print-logs
-Restart=always
-RestartSec=3
-MemoryMax=24G
-
-NoNewPrivileges=yes
-CapabilityBoundingSet=
-AmbientCapabilities=
-ProtectSystem=full
-ProtectHome=no
-PrivateTmp=yes
-PrivateDevices=yes
-ProtectKernelTunables=yes
-ProtectKernelModules=yes
-ProtectControlGroups=yes
-RestrictSUIDSGID=yes
-RestrictRealtime=yes
-LockPersonality=yes
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
-SystemCallArchitectures=native
-
-[Install]
-WantedBy=multi-user.target
-```
-
-The agent runs as the dedicated unprivileged `opencode` user (no sudo, not in
-the `docker` group), with its own home at `/home/opencode`; `/home/debian`,
-`/etc/edge`, `/srv/edge` and the Docker socket are not readable. The unit
-sandbox keeps `/etc`, `/usr` and `/boot` read-only so a bad command cannot
-brick boot or SSH.
-
-Firewall, scoped to the proxy's static edge address only:
-
-```sh
-ufw allow from 172.20.0.250 to any port 4096 proto tcp comment 'opencode via edge proxy'
-```
-
-Two opencode processes on one SQLite database corrupt it, so the CLI's implicit
-background service is disabled here:
-
-```sh
-opencode service set disabled true
-```
+The old `/etc/systemd/system/opencode.service` is disabled and stopped. Keep
+the host `opencode` user/home as the data volume; the CLI's implicit background
+service is still disabled (`opencode service set disabled true`).
 
 ## Secrets
 
@@ -102,16 +61,17 @@ opencode service set disabled true
 OPENCODE_PASSWORD=…
 ```
 
-Read by systemd, never by the repo, never in `ExecStart` (no `ps` leak).
-`opencode auth import` puts provider credentials in the agent's own store under
-`~/.local/share/opencode`, `600`.
+Read by Compose as the container env file; never copied into the repo or the
+image. `opencode auth import` puts provider credentials in the agent's own
+store under `/home/opencode/.local/share/opencode`, `600`.
 
 Rotate:
 
 ```sh
 NEW=$(openssl rand -hex 24)
 sudo sed -i "s|^OPENCODE_PASSWORD=.*|OPENCODE_PASSWORD=$NEW|" /etc/opencode/server.env
-sudo systemctl restart opencode
+cd /srv/edge/stacks/opencode
+sudo docker compose up -d --force-recreate --wait opencode
 ```
 
 Rotation invalidates every paired client (app profiles, browser cookies).
@@ -138,35 +98,47 @@ echo "https://opencode.prmcn.dynv6.net/auth/connect/$C"
 
 Codes are single-use and expire in five minutes.
 
-Desktop, over SSH instead of the public hostname:
+## Operations
 
-```
-Host metal
-    LocalForward 4096 172.20.0.1:4096
+This is a stateful manual stack (not `edge-apps.timer`). Back up at least
+`/home/opencode/.local/share/opencode` and `/home/opencode/.config/opencode`
+before recreating, with the container stopped so SQLite is consistent.
+
+```sh
+cd /srv/edge/stacks/opencode
+sudo docker compose up -d --build --wait
+sudo docker compose logs --tail 50 opencode
+sudo docker compose ps
 ```
 
-then `OPENCODE_PASSWORD=… opencode --server http://127.0.0.1:4096`.
+If rolling back to the host service, stop the container first, then re-enable
+`opencode.service`; never run both.
 
 ## Verifying
 
 ```sh
+PW=$(sudo sed -n 's/^OPENCODE_PASSWORD=//p' /etc/opencode/server.env)
 curl -s -o /dev/null -w '%{http_code}\n' -u "opencode:$PW" https://opencode.prmcn.dynv6.net/api/info   # 200
 curl -s -o /dev/null -w '%{http_code}\n' https://opencode.prmcn.dynv6.net/api/info                     # 401
 curl -s -o /dev/null -w '%{http_code}\n' http://<public-ip>:4096/api/info                              # timeout
-systemd-analyze security opencode | tail -1                                                           # 4.3 OK
-sudo ss -ltn | grep 4096                                                                              # 172.20.0.1:4096 only
+sudo docker inspect opencode --format '{{.State.Status}} {{.State.Health.Status}}'
+sudo docker inspect opencode --format '{{json .HostConfig.ReadonlyRootfs}} {{json .HostConfig.CapDrop}}'
+sudo ss -ltn | grep 4096                                                                              # no host listener
 ```
 
 ## Known gaps
 
-- **One secret gates a shell.** No rate limiting, no second factor, no
-  per-device revocation beyond rotating the password. A required
-  `X-OC-Key` header (the app supports custom headers) or an authenticated
-  proxy in front would fix this.
-- **The agent shares the account with `NOPASSWD: ALL` sudo.** Blocked today by
-  `NoNewPrivileges`; a dedicated non-sudo user would remove the dependency on
-  that single flag.
-- **`/` serves the client shell unauthenticated.** The API is 401 without
-  credentials; the login page being public is normal for a web client.
+- **One shared secret gates a shell.** TLS, a 48-character Basic-auth password
+  and the fail2ban jail protect the console; there is no MFA or per-device
+  revocation beyond rotating the password. A custom-header extra gate broke the
+  desktop UI/browser pairing (clients cannot set custom headers), so it was
+  reverted.
+- **The agent still holds credentials by design.** `/home/opencode` contains
+  the repos, toolchains, `gh_token`, SSH keys and provider auth. Isolating the
+  workload does not by itself scope those credentials.
+- **The container shares the host kernel.** It prevents host namespace/filesystem
+  access and removes the host-gateway route, but a kernel escape would reach
+  host credentials; a separate VM with scoped credentials is the stronger
+  option if needed.
 - **SSE and long tool calls** mean reloads and deploys should use Caddy's
   `grace_period` (already set globally) rather than restarting Caddy mid-run.

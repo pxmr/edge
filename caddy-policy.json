@@ -183,7 +183,7 @@
       "kind": "proxy",
       "auth": "app_auth",
       "upstreams": [
-        "172.20.0.1:4096"
+        "opencode:4096"
       ],
       "log": "/var/log/caddy/opencode.log",
       "headers_profile": "security_headers",

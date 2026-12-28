@@ -36,7 +36,7 @@ the deployment layer:
 | seafile   | `/srv/edge/stacks/seafile` (compose versioned in `stacks/seafile/`) | `seafile`, `seadoc`, `db` (`seafile-mysql`), `redis` (`seafile-redis`) | `/opt/seafile-data`, `/opt/seadoc-data`, `/opt/seafile-mysql/db` | `/opt/seafile/.env` |
 | immich    | `/srv/edge/stacks/immich` (compose versioned in `stacks/immich/`) | `immich-server`, `immich-machine-learning`, `redis`, `database` (`immich_postgres`) | `/srv/immich/library`, `/srv/immich/postgres`, `/srv/immich/model-cache` | `/srv/immich/.env` |
 | analytics | `/srv/edge/stacks/analytics` (compose + refresh scripts versioned) | `analytics-app` UI/API | `/var/lib/analytics/view/analytics.db` | GHCR pull credentials if the package is private |
-| opencode  | host process (systemd, documented in `docs/opencode.md`) | `opencode serve` | `~/.local/share/opencode` (sessions, provider auth) | `/etc/opencode/server.env` |
+| opencode  | `/srv/edge/stacks/opencode` (compose + Dockerfile) | `opencode` (hardened container) | `/home/opencode` bind mount (repos, toolchains, sessions, provider auth) | `/etc/opencode/server.env` |
 | karakeep  | `/srv/edge/stacks/karakeep` (compose versioned in `stacks/karakeep/`) | `web`, `chrome`, `meilisearch`, `ollama` | `/srv/karakeep/data`, `/srv/karakeep/meilisearch`, `/srv/karakeep/ollama`; local backups in `/var/backups/karakeep` | `/srv/karakeep/.env` |
 
 `hardvoxel` publishes `ghcr.io/pxmr/hardvoxel-web` from CI and is deployed
@@ -77,11 +77,11 @@ freeze path. `nohonu` and `umami` stay manual because their upgrades can
 migrate data.
 
 Each application runs on its own per-app network, and only Caddy joins every
-one of them; the shared `edge` network is for Caddy's static address and the
-host-gateway route to `opencode`. Only Caddy publishes ports `80` and `443`;
-the `127.0.0.1:3000`/`:3001` binds on unrom are debugging fallbacks, not
-required by the proxy. `opencode` runs on the host and the proxy reaches it on
-the bridge gateway, scoped by ufw — see [`opencode.md`](opencode.md).
+one of them; the shared `edge` network carries only Caddy's static address.
+Only Caddy publishes ports `80` and `443`; the `127.0.0.1:3000`/`:3001` binds on
+unrom are debugging fallbacks, not required by the proxy. `opencode` runs in a
+hardened container on `opencode_default` and Caddy proxies to `opencode:4096`
+— see [`opencode.md`](opencode.md).
 
 Umami's compose file (with pinned image digests), bootstrap scripts and
 retention job are versioned under `stacks/umami/` and run live from

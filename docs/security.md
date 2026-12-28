@@ -13,8 +13,8 @@ drop-ins such as `50-cloud-init.conf`; OpenSSH keeps the first value):
 - key-only: `PasswordAuthentication no`, `KbdInteractiveAuthentication no`
 - `PermitRootLogin no` — root's key is inert; use `debian` + sudo
 - `X11Forwarding no`
-- `AllowTcpForwarding local` — keeps the documented opencode `LocalForward`,
-  drops remote forwards
+- `AllowTcpForwarding local` — keeps local SSH tunnels available, drops remote
+  forwards
 - `MaxAuthTries 3`
 
 ```sh
@@ -100,25 +100,25 @@ sudo fail2ban-client set opencode unbanip 192.0.2.123
 - Public apps each live on their own compose default network; the proxy is the
   only container attached to all of them (`unrom_default`, `nohonu_default`,
   `namecada_default`, `veodee_default`, `umami_default`, `hardvoxel_default`,
-  `analytics_default`, `karakeep_default`), so a compromised app cannot reach
-  its neighbours. The shared `edge` network carries only Caddy (and the host
-  gateway route for opencode); app containers never join it. Private stacks
-  stay on `docker_web`, joined only by the proxy. `bin/monitor.sh` alerts if
-  any non-Caddy container appears on `edge`.
+  `analytics_default`, `karakeep_default`, `opencode_default`), so a
+  compromised app cannot reach its neighbours. The shared `edge` network
+  carries only Caddy; app containers never join it. Private stacks stay on
+  `docker_web`, joined only by the proxy. `bin/monitor.sh` alerts if any
+  non-Caddy container appears on `edge`.
 
 ## Accepted by design
 
-**opencode is a privileged agent, but no longer root-equivalent.** It runs as
-the dedicated `opencode` user (no sudo, not in the `docker` group), with its
-home `/home/opencode` at mode `700`. It cannot read `/home/debian`, `/etc/edge`,
-`/srv/edge`, or the Docker socket. Its blast radius is its own home: repos,
-toolchains, provider credentials, `gh_token`, and client SSH keys. Treat the
-public vhost as a privileged console: TLS, a 48-character Basic-auth password,
-and the fail2ban jail protect it. If the exposure needs to shrink, put the vhost
-behind Tailscale/WireGuard or require the app's `X-OC-Key` header.
-
-Public app containers run on separate networks and cannot reach opencode: ufw
-allows `172.20.0.250` (the proxy) to port 4096 only.
+**opencode is a privileged agent, but contained and no longer root-equivalent.**
+It runs in a hardened container as uid/gid `1001:1001` with `cap_drop: ALL`,
+`no-new-privileges`, read-only root, tmpfs `/tmp` and `/dev/shm`, no Docker
+socket, no host namespaces, and no bind mount outside `/home/opencode` (mode
+`700`). Caddy reaches it as `opencode:4096` only over `opencode_default`; it
+publishes no host port and the old host-gateway ufw rule is removed. Its blast
+radius is still `/home/opencode`: repos, toolchains, provider credentials,
+`gh_token`, and client SSH keys. Treat the public vhost as a privileged
+console: TLS, a 48-character Basic-auth password, and the fail2ban jail protect
+it; there is no MFA. A separate VM with narrowly scoped credentials would add a
+kernel boundary if stronger containment is needed.
 
 ## App updates
 

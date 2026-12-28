@@ -24,8 +24,9 @@ in the same CI/deploy path with no JVM or external solver dependency.
      compose service/alias and must share at least one network with Caddy.
      Services from the separate app repositories are reported as external; the
      Authelia upstream must be in this repository.
-   - Any IP upstream must be the gateway of the same `/16` as Caddy's static
-     `edge` address (the opencode `172.20.0.1:4096` exception).
+   - Any IP upstream (none currently; all apps including opencode are
+     versioned compose services) must be the gateway of the same `/16` as
+     Caddy's static `edge` address.
    - Every fail2ban jail's `logpath` must correspond to an `app_auth` host log
      declared in `caddy-policy.json`.
 

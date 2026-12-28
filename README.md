@@ -18,10 +18,9 @@ TLS automatically (Let's Encrypt), and routes by hostname.
                                                  unrom-api:3000
 ```
 
-Each app currently runs in its own repo and stack on its own per-app network;
-only Caddy joins them all. The shared `edge` network is for Caddy's static
-address and the host-gateway route to opencode. The apps do not know about each
-other; only this proxy knows them all.
+Each app runs on its own per-app network; only Caddy joins them all. The shared
+`edge` network carries only Caddy's static address. The apps do not know about
+each other; only this proxy knows them all.
 
 ## Deployment source of truth
 
@@ -61,7 +60,7 @@ and hand-installed copies of the systemd units.
 | `doku.prmcn.dynv6.net` | `doku:9090`, Authelia forward_auth (`noindex`)                 |
 | `beszel.prmcn.dynv6.net` | `beszel:8090`, Authelia forward_auth (`noindex`)               |
 | `uptime-kuma.prmcn.dynv6.net` | `uptime-kuma:3001`, Authelia forward_auth (`noindex`)          |
-| `opencode.prmcn.dynv6.net` | `172.20.0.1:4096` — host process, agent Basic auth ([docs](docs/opencode.md)) |
+| `opencode.prmcn.dynv6.net` | `opencode:4096` — hardened container, agent Basic auth ([docs](docs/opencode.md)) |
 | `karakeep.prmcn.dynv6.net` | `karakeep:3000`, Karakeep's own auth (`noindex`) |
 
 Which hostname belongs to which tenant is decided by the nohonu backend from
@@ -119,10 +118,9 @@ fails if `sites/` is stale or hand-edited.
   docker network create --subnet 172.20.0.0/16 edge
   ```
 
-  Pin the subnet: `sites/opencode.caddyfile` proxies to the bridge gateway
-  (`172.20.0.1:4096`) and the host firewall allows only `172.20.0.0/16`. A
-  plain `docker network create edge` can pick a different range on a new host,
-  which silently breaks that route and its ufw rule.
+  Pin the subnet: the proxy's fixed `172.20.0.250` edge address and the
+  architecture checks expect this range. A plain `docker network create edge`
+  can pick a different range on a new host.
 
 - OVH API credentials for the `*.nohonu.com` wildcard certificate, stored
   outside the repo with mode 600:

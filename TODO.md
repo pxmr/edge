@@ -7,15 +7,17 @@ baseline is in [`docs/security.md`](docs/security.md).
 Ground rules: no container holds a writable Docker socket. Stateless app
 updates run from `bin/app-deploy.sh` (`edge-apps.timer`); stateful stacks stay
 manual. Public apps each have their own compose network; only the proxy joins
-them all. OpenCode runs as the dedicated unprivileged `opencode` user; admin
-UIs are behind Authelia (`auth.prmcn.dynv6.net`).
+them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
+(host `opencode.service` stopped/disabled); admin UIs are behind Authelia
+(`auth.prmcn.dynv6.net`).
 
 ## Residual risks (prioritized work queue)
 
-- [ ] **OpenCode public exposure (highest):** decide and implement either
-      Tailscale/WireGuard-only access, an extra gate (`X-OC-Key`/MFA/reverse
-      proxy in front), or explicit documented acceptance. It currently relies
-      on TLS, a long Basic-auth password and fail2ban, with no MFA.
+- [ ] **OpenCode credential scoping:** review/narrow the agent's GitHub PAT,
+      remove unused SSH keys (`rsync_b`, `unrom_agent_signing`) if no longer
+      needed, and consider a separate VM if kernel-level isolation is wanted.
+      The container already removes host namespace/filesystem access and the
+      host-gateway network route.
 - [ ] **Review app-auth exceptions:** Immich, Seafile, Karakeep and OpenCode
       bypass Authelia SSO/MFA and protect themselves. Review whether any can
       add MFA/SSO or document the risk acceptance and compensating controls.
@@ -98,6 +100,11 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
       `/srv/seafile`, stale `/srv/karakeep/compose.yaml` symlink and obsolete
       ad-hoc `/srv/backup` snapshots; versioned analytics refresh scripts under
       `stacks/analytics/scripts/` and removed `/srv/analytics`.
+- [x] Move OpenCode into a hardened container at `stacks/opencode/`
+      (`opencode_default` joined only by Caddy, read-only root, cap drop,
+      no-new-privileges, `/home/opencode` bind mount, no host port/ufw
+      exception), preserving existing state and stopping/disabling the host
+      `opencode.service`.
 - [x] Split Umami: public collector paths on `stats.unrom.com`, admin UI
       `umami.prmcn.dynv6.net` behind Authelia; fresh-DB admin password guard
       (`stacks/umami/`).

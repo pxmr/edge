@@ -8,9 +8,8 @@ are easy to break while still compiling/running:
 1. Network/auth topology derived from compose files + caddy-policy.json:
    - only the proxy publishes host ports; no service uses host networking;
    - every repo-managed upstream resolves to a service on a network the proxy
-     joins (plus the explicit edge-gateway exception for opencode);
-   - the proxy's static edge IP exists and the host-gateway upstream is the
-     gateway of that same subnet;
+     joins;
+   - the proxy's static edge IP exists;
    - the Authelia upstream resolves on a proxy network;
    - every jail's log path belongs to an app-auth host in the manifest.
 

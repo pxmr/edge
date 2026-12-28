@@ -132,7 +132,7 @@ def make_handler(service):
                     status = 403
                 elif service == "karakeep:3000" and urllib.parse.unquote(path_only).lower().rstrip("/") == "/api/auth/sign-in/email":
                     status = 401
-                elif service == "172.20.0.1:4096":
+                elif service == "opencode:4096":
                     status = 401
                 if status is not None:
                     self.send(status, {"Content-Type": "application/json"}, b'{"error":"login failed"}')
