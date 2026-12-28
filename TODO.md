@@ -30,9 +30,6 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
       Nohonu, Veodee, Immich, Karakeep, Seafile and admin UIs; the platform
       framing/permissions baseline and unrom CSP are in place and customer
       domains intentionally omit framing denial.
-- [ ] **Unrom data-path hardening:** stream/cache `/api/export/*` files,
-      short-circuit HEAD, add SRI/CSP allowlist for the analytics script, and
-      validate `cipheros` URLs.
 - [ ] **Unrom dependency/build hardening:** pin base images and Actions, and
       upgrade Hono patch versions.
 - [ ] **Nohonu archive/ref hardening:** cap ZIP decompression size/file count,
