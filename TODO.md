@@ -17,9 +17,6 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
       kernel-level isolation is wanted. The container already removes host
       namespace/filesystem/network access, and GitHub PAT/SSH credentials have
       been stripped; only model auth and the Basic-auth password remain.
-- [ ] **Review app-auth exceptions:** Immich, Seafile, Karakeep and OpenCode
-      bypass Authelia SSO/MFA and protect themselves. Review whether any can
-      add MFA/SSO or document the risk acceptance and compensating controls.
 - [ ] **`logs.unrom.com` brute-force/report exposure:** add a fail2ban jail
       for its Basic-auth 401s (it has no access log today, so decide how to log
       without duplicating the report) and/or move it behind Authelia; the report
@@ -107,6 +104,10 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
 - [x] Strip OpenCode/debian GitHub PAT and SSH client keys (`github`,
       `rsync_b`, `unrom_agent_signing`), stale signing config, old env copy and
       credential-bearing backups; keep only model auth and Basic-auth password.
+- [x] Review app-auth exceptions (Immich, Seafile, Karakeep, opencode): keep
+      app auth because forward_auth breaks native clients; documented accepted
+      controls and client-compatible OIDC/TOTP alternatives in
+      `docs/security.md`.
 - [x] Split Umami: public collector paths on `stats.unrom.com`, admin UI
       `umami.prmcn.dynv6.net` behind Authelia; fresh-DB admin password guard
       (`stacks/umami/`).

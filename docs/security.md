@@ -121,6 +121,26 @@ as a privileged console: TLS, a 48-character Basic-auth password, and the
 fail2ban jail protect it; there is no MFA. A separate VM would add a kernel
 boundary if stronger containment is needed.
 
+### App-auth exceptions
+
+Immich, Seafile, Karakeep and opencode keep their own authentication instead of
+Caddy `forward_auth`: forward-auth requires an Authelia browser session cookie
+and breaks native clients and API sync (Immich mobile, Seafile desktop/mobile
+clients, Karakeep, opencode desktop/mobile/TUI).
+
+Accepted compensating controls: TLS only, `noindex` headers where configured,
+a fail2ban jail for each app's failed-login path (10 failures / 10 min → 1 h
+ban; tables `f2b-immich`, `f2b-seafile`, `f2b-karakeep`, `f2b-opencode`),
+per-app compose network isolation (only Caddy joins each app network),
+`DISABLE_SIGNUPS=true` on Karakeep and strong per-app credentials. None of
+these four has MFA today.
+
+If we revisit this, the client-compatible options are: Immich OIDC via Authelia
+or passkeys; Karakeep generic OAuth/OIDC via Authelia; Seafile CE
+`ENABLE_TWO_FACTOR_AUTH` (TOTP) or OAuth2. opencode has no OIDC/MFA-capable
+client path and remains Basic auth + fail2ban + container isolation. Revisit
+if an app gains a compatible MFA flow or exposure changes.
+
 ## App updates
 
 `freshdock` was removed on 2026-11-23. The containers were deleted and each
