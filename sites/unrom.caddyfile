@@ -4,6 +4,7 @@ unrom.com {
 	encode zstd gzip
 	import platform_headers
 	import logging unrom
+	header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://stats.unrom.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://stats.unrom.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 	@path_rule0 path /api /api/*
 	handle @path_rule0 {
 		reverse_proxy unrom-api:3000

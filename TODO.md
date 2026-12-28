@@ -27,8 +27,8 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
 - [ ] **Authelia SMTP notifier:** configure SMTP so identity-verification codes
       are delivered by email instead of `/srv/authelia/data/notification.txt`.
 - [ ] **App-specific CSPs:** add report-only then enforced CSPs where safe for
-      Unrom, Nohonu, Veodee, Immich, Karakeep, Seafile and admin UIs; the
-      platform framing/permissions baseline is already in place and customer
+      Nohonu, Veodee, Immich, Karakeep, Seafile and admin UIs; the platform
+      framing/permissions baseline and unrom CSP are in place and customer
       domains intentionally omit framing denial.
 - [ ] **Unrom data-path hardening:** stream/cache `/api/export/*` files,
       short-circuit HEAD, add SRI/CSP allowlist for the analytics script, and

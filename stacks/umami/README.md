@@ -35,6 +35,10 @@ fresh database; it is not needed once the admin password has been changed.
 The public tracker host `stats.unrom.com` serves only the collector paths;
 the authenticated admin UI is `umami.prmcn.dynv6.net` behind Authelia.
 
+The unrom web app loads `/script.js` with a sha384 SRI tag; when a Umami image
+bump changes that script, recompute `sha384sum` and update the `integrity`
+attribute in unrom `web/app/root.tsx`.
+
 ## Retention
 
 The job runs hourly and deletes analytics rows older than 12 months. It also
