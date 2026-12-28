@@ -163,8 +163,9 @@ What it does:
 `edge-deploy.timer` runs the same script every five minutes, so a merged change
 is live without a manual deploy. CI validates the pull request first; disable
 the timer if you prefer to deploy by hand. Renovate (`renovate.json`) opens PRs
-for the pinned Caddy and GoAccess digests, so an image bump is also just a
-merge.
+for the pinned Caddy and GoAccess digests; the stateless app image workflows
+and `.github/workflows/pin-analytics.yml` open digest-pin PRs for their stacks,
+so an image bump is also reviewed before merge.
 
 ```sh
 sudo install -m 644 systemd/edge-deploy.* systemd/edge-apps.* systemd/edge-alert@.service /etc/systemd/system/

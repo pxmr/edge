@@ -116,20 +116,21 @@ images, rolls the compose commit back, and freezes the stack until
 `~/.cache/edge-apps/frozen-<stack>` is removed. `nohonu` and `umami` stay manual
 because upgrades can migrate data.
 
+Stateless production images (`unrom`, `namecada`, `veodee`, `analytics`) are
+pinned by immutable commit tag and digest. Their CI workflows open digest-bump
+PRs after publishing, and `edge/.github/workflows/pin-analytics.yml` polls the
+analytics image; `edge-apps.timer` applies only reviewed merges and remains
+health-gated. `nohonu` and `umami` remain manual stateful stacks.
+
 ## Known risks, ranked
 
-1. **App images still track `:latest`.** `edge-apps.timer` applies whatever the
-   registry tag points to, so app updates remain unreviewed and non-reproducible
-   until the app repos are digest-pinned and Renovate-managed. The updater is
-   now a trusted host script rather than a third-party socket holder, but the
-   trust model is the same.
-2. **`logs.unrom.com` 401s are outside fail2ban.** That site has no access log
+1. **`logs.unrom.com` 401s are outside fail2ban.** That site has no access log
    (it would duplicate the report), so its Basic auth is unthrottled. The
    report is low value; revisit if it starts getting hit.
-3. **No CSP or `X-Frame-Options`.** HSTS, `nosniff` and the referrer policy are
+2. **No CSP or `X-Frame-Options`.** HSTS, `nosniff` and the referrer policy are
    set. CSP is app-specific, and framing headers are unsafe to apply to
    customer domains.
-4. **Reboot pending** for kernel 6.12.118 (see above).
+3. **Reboot pending** for kernel 6.12.118 (see above).
 
 ## Verify
 

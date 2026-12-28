@@ -26,12 +26,6 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
       for its Basic-auth 401s (it has no access log today, so decide how to log
       without duplicating the report) and/or move it behind Authelia; the report
       contains client IPs.
-- [ ] **`stats.unrom.com` auth (if desired):** protect the Umami UI behind
-      Authelia while keeping public collect endpoints working (needs
-      `auth.unrom.com` DNS/cookie domain or an alternate gate).
-- [ ] **Pin remaining production images:** replace `:latest` on unrom,
-      namecada, veodee and analytics with digests; enable Renovate for `edge`
-      and gate digest bumps on review/merge.
 - [ ] **Backups and restore:** add `backup.sh`, a tested restore procedure and
       a schedule (explicitly deferred earlier; covers Immich, Seafile, Authelia,
       Umami and other stateful data).
@@ -87,6 +81,14 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 
 ## Done (as of 2026-12-25)
 
+- [x] Split Umami: public collector paths on `stats.unrom.com`, admin UI
+      `umami.prmcn.dynv6.net` behind Authelia; fresh-DB admin password guard
+      (`stacks/umami/`).
+- [x] Pin remaining production images (`unrom`, `namecada`, `veodee`,
+      `analytics`) by immutable tag and digest; app image workflows and the
+      scheduled edge analytics workflow open digest-bump PRs for review.
+- [x] Seafile admin email/password variables are required; live defaults ruled
+      out.
 - [x] Umami compose + pinned Umami/Postgres digests in `stacks/umami/`.
 - [x] Authelia SSO/MFA stack + Caddy `forward_auth` gate for analytics, netdata,
       uptime-kuma (`stacks/authelia/`, `snippets/authelia.caddyfile`);
