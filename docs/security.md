@@ -7,7 +7,8 @@ here and installed by hand; re-check them after a rebuild.
 
 ### SSH
 
-`host/sshd/99-hardening.conf`:
+`host/sshd/00-hardening.conf` (named `00-` so it is read before later
+drop-ins such as `50-cloud-init.conf`; OpenSSH keeps the first value):
 
 - key-only: `PasswordAuthentication no`, `KbdInteractiveAuthentication no`
 - `PermitRootLogin no` — root's key is inert; use `debian` + sudo
@@ -17,9 +18,16 @@ here and installed by hand; re-check them after a rebuild.
 - `MaxAuthTries 3`
 
 ```sh
-sudo install -m 644 host/sshd/99-hardening.conf /etc/ssh/sshd_config.d/
-sudo sshd -t && sudo systemctl reload ssh
+sudo install -m 644 host/sshd/00-hardening.conf /etc/ssh/sshd_config.d/
+sudo rm -f /etc/ssh/sshd_config.d/99-hardening.conf
+sudo sshd -t
+sudo sshd -T | grep -E '^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication|permitemptypasswords|x11forwarding|allowtcpforwarding) '
+sudo systemctl reload ssh
 ```
+
+Expected: `permitrootlogin no`, `passwordauthentication no`,
+`kbdinteractiveauthentication no`, `permitemptypasswords no`,
+`x11forwarding no`, `allowtcpforwarding local`.
 
 ### fail2ban
 
