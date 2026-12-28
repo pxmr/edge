@@ -23,11 +23,10 @@ services:
       LOGNAME: opencode
       SHELL: /bin/bash
       LANG: C.UTF-8
-    # Keep the existing root-owned systemd env file; required:false lets CI
-    # validate the compose file, and the shell guard below fails closed if the
-    # file is absent at runtime.
+    # Debian-owned secret file (mode 600) matching the other stacks; the shell
+    # guard below fails closed if the file is absent or empty at runtime.
     env_file:
-      - path: /etc/opencode/server.env
+      - path: /etc/edge/opencode.env
         required: false
     entrypoint: ["/bin/sh", "-c"]
     command:

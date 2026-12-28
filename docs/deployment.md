@@ -36,7 +36,7 @@ the deployment layer:
 | seafile   | `/srv/edge/stacks/seafile` (compose versioned in `stacks/seafile/`) | `seafile`, `seadoc`, `db` (`seafile-mysql`), `redis` (`seafile-redis`) | `/opt/seafile-data`, `/opt/seadoc-data`, `/opt/seafile-mysql/db` | `/opt/seafile/.env` |
 | immich    | `/srv/edge/stacks/immich` (compose versioned in `stacks/immich/`) | `immich-server`, `immich-machine-learning`, `redis`, `database` (`immich_postgres`) | `/srv/immich/library`, `/srv/immich/postgres`, `/srv/immich/model-cache` | `/srv/immich/.env` |
 | analytics | `/srv/edge/stacks/analytics` (compose + refresh scripts versioned) | `analytics-app` UI/API | `/var/lib/analytics/view/analytics.db` | GHCR pull credentials if the package is private |
-| opencode  | `/srv/edge/stacks/opencode` (compose + Dockerfile) | `opencode` (hardened container) | `/home/opencode` bind mount (repos, toolchains, sessions, provider auth) | `/etc/opencode/server.env` |
+| opencode  | `/srv/edge/stacks/opencode` (compose + Dockerfile) | `opencode` (hardened container) | `/home/opencode` bind mount (repos, toolchains, sessions, provider auth) | `/etc/edge/opencode.env` |
 | karakeep  | `/srv/edge/stacks/karakeep` (compose versioned in `stacks/karakeep/`) | `web`, `chrome`, `meilisearch`, `ollama` | `/srv/karakeep/data`, `/srv/karakeep/meilisearch`, `/srv/karakeep/ollama`; local backups in `/var/backups/karakeep` | `/srv/karakeep/.env` |
 
 `hardvoxel` publishes `ghcr.io/pxmr/hardvoxel-web` from CI and is deployed

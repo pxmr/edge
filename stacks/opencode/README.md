@@ -6,7 +6,7 @@
 - The existing `/home/opencode` directory is bind-mounted read-write into the
   container (mode 700, uid/gid 1001); it holds the repos, toolchains, session
   DB, provider auth, SSH keys and `gh_token`.
-- `/etc/opencode/server.env` is read as an env file; startup fails closed if
+- `/etc/edge/opencode.env` is read as an env file; startup fails closed if
   `OPENCODE_PASSWORD` is missing.
 - The container is non-root (`1001:1001`), `cap_drop: ALL`,
   `no-new-privileges`, read-only root with tmpfs `/tmp` and `/dev/shm`, no

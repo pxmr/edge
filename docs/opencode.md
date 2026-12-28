@@ -39,7 +39,7 @@ header.
   (including any unpushed commits), `.local/opt` toolchains, `.opencode/bin/opencode`,
   `.config/opencode` (skills, `gh_token`, `opencode.jsonc`), `.local/share/opencode`
   (SQLite sessions and provider auth), SSH keys and shell state.
-- `/etc/opencode/server.env` — root `600`; supplied as the container env file
+- `/etc/edge/opencode.env` — root `600`; supplied as the container env file
   (the entrypoint exits if `OPENCODE_PASSWORD` is empty).
 - Container hardening: non-root `1001:1001`, `cap_drop: ALL`,
   `no-new-privileges`, read-only root with tmpfs `/tmp` and `/dev/shm`,
@@ -55,7 +55,7 @@ service is still disabled (`opencode service set disabled true`).
 
 ## Secrets
 
-`/etc/opencode/server.env`, `600 root`, one line:
+`/etc/edge/opencode.env`, `600 root`, one line:
 
 ```
 OPENCODE_PASSWORD=…
@@ -69,7 +69,7 @@ Rotate:
 
 ```sh
 NEW=$(openssl rand -hex 24)
-sudo sed -i "s|^OPENCODE_PASSWORD=.*|OPENCODE_PASSWORD=$NEW|" /etc/opencode/server.env
+sudo sed -i "s|^OPENCODE_PASSWORD=.*|OPENCODE_PASSWORD=$NEW|" /etc/edge/opencode.env
 cd /srv/edge/stacks/opencode
 sudo docker compose up -d --force-recreate --wait opencode
 ```
@@ -83,7 +83,7 @@ Manual entry, which is what the app stores:
 ```
 URL       https://opencode.prmcn.dynv6.net
 Username  opencode
-Password  the value in /etc/opencode/server.env
+Password  the value in /etc/edge/opencode.env
 ```
 
 `opencode pair` refuses to run against a standalone server ("Pairing requires
@@ -91,7 +91,7 @@ the background service"), but the endpoint behind it is served here, so a
 one-time link can be minted directly:
 
 ```sh
-PW=$(sudo sed -n 's/^OPENCODE_PASSWORD=//p' /etc/opencode/server.env)
+PW=$(sudo sed -n 's/^OPENCODE_PASSWORD=//p' /etc/edge/opencode.env)
 C=$(curl -s -X POST -u "opencode:$PW" https://opencode.prmcn.dynv6.net/api/pair | jq -r .code)
 echo "https://opencode.prmcn.dynv6.net/auth/connect/$C"
 ```
@@ -117,7 +117,7 @@ If rolling back to the host service, stop the container first, then re-enable
 ## Verifying
 
 ```sh
-PW=$(sudo sed -n 's/^OPENCODE_PASSWORD=//p' /etc/opencode/server.env)
+PW=$(sudo sed -n 's/^OPENCODE_PASSWORD=//p' /etc/edge/opencode.env)
 curl -s -o /dev/null -w '%{http_code}\n' -u "opencode:$PW" https://opencode.prmcn.dynv6.net/api/info   # 200
 curl -s -o /dev/null -w '%{http_code}\n' https://opencode.prmcn.dynv6.net/api/info                     # 401
 curl -s -o /dev/null -w '%{http_code}\n' http://<public-ip>:4096/api/info                              # timeout
