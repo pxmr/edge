@@ -22,7 +22,7 @@ the deployment layer:
 
 | Stack     | Current location      | Services                       | Persistent data                                                                 | Secrets                                      |
 | --------- | --------------------- | ------------------------------ | ------------------------------------------------------------------------------- | -------------------------------------------- |
-| Caddy     | `/srv/edge`           | `caddy`, `goaccess`            | `edge_caddy-data`, `edge_caddy-config`, `edge_access-logs`, `edge_stats-report` | `/etc/edge/edge.env`, `/etc/edge/stats-auth` |
+| Caddy     | `/srv/edge`           | `caddy`, `goaccess`            | `edge_caddy-data`, `edge_caddy-config`, `edge_access-logs`, `edge_stats-report` | `/etc/edge/edge.env` |
 | Authelia  | `/srv/edge/stacks/authelia` (compose + config versioned in `stacks/authelia/`) | `authelia`, `redis` | `/srv/authelia/data`, `/srv/authelia/users_database.yml` | `/etc/edge/authelia.env` |
 | Umami     | `/srv/edge/stacks/umami` (compose versioned in `stacks/umami/`) | `umami`, `db` | `umami_db-data` | `/etc/edge/umami.env` |
 | unrom     | `/srv/edge/stacks/unrom` (compose versioned in `stacks/unrom/`) | `unrom-api`, `unrom-web` | none | none |

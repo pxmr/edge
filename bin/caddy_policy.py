@@ -690,6 +690,48 @@ def validate_redirect(host, entry, route, policy_hosts, errors):
         errors.append(prefix + f"redirect target host {parsed.netloc!r} is not a declared policy host")
 
 
+def validate_authelia_forward_auth(route, auth_cfg, prefix, errors):
+    expected_auth_upstream = auth_cfg["upstream"]
+    if not route["forward_auth"]:
+        errors.append(prefix + "authelia site has no forward_auth handler")
+        return
+    if len(route["forward_auth"]) != 1:
+        errors.append(prefix + f"authelia site must have exactly one forward_auth handler, found {len(route['forward_auth'])}")
+    expected_request_headers = set(auth_cfg.get("forward_request_headers") or [])
+    expected_request_values = {
+        header: [value]
+        for header, value in (auth_cfg.get("forward_request_values") or {}).items()
+    }
+    expected_strip_headers = set(auth_cfg.get("strip_request_headers") or [])
+    expected_copy_headers = set(auth_cfg.get("copy_headers") or [])
+    for fwd in route["forward_auth"]:
+        if fwd["upstreams"] != [expected_auth_upstream]:
+            errors.append(prefix + f"forward_auth upstreams {fwd['upstreams']} != [{expected_auth_upstream}]")
+        if not fwd["has_handle_response"]:
+            errors.append(prefix + "forward_auth handler has no handle_response (auth bypass risk)")
+        else:
+            validate_forward_auth_handle_response(fwd.get("handle_response"), prefix, errors)
+        if set(fwd["request_sets"]) != expected_request_headers:
+            errors.append(prefix + f"forward_auth request headers {fwd['request_sets']} != expected {sorted(expected_request_headers)}")
+        if fwd.get("request_values") != expected_request_values:
+            errors.append(prefix + f"forward_auth request header values {fwd.get('request_values')} != expected {expected_request_values}")
+        if set(fwd["request_deletes"]) != expected_strip_headers:
+            errors.append(prefix + f"forward_auth stripped request headers {fwd['request_deletes']} != expected {sorted(expected_strip_headers)}")
+        actual_copy = set(fwd["copy_sets"])
+        if actual_copy != expected_copy_headers:
+            errors.append(prefix + f"forward_auth copied headers {sorted(actual_copy)} != expected {sorted(expected_copy_headers)}")
+        for header in expected_copy_headers:
+            expected_value = [f"{{http.reverse_proxy.header.{header}}}"]
+            if fwd["copy_sets"].get(header) != expected_value:
+                errors.append(prefix + f"forward_auth copy value for {header} is {fwd['copy_sets'].get(header)!r}, expected {expected_value}")
+            if header not in fwd["copy_deletes"]:
+                errors.append(prefix + f"forward_auth does not strip client-supplied {header} before copying")
+    if route["basic_auth"]:
+        errors.append(prefix + "authelia site unexpectedly has http_basic authentication")
+    if route["other_auth"]:
+        errors.append(prefix + f"unexpected auth providers: {route['other_auth']}")
+
+
 def validate_host(host, entry, route, server, writers, policy, auth_cfg, policy_hosts,
                   tls_automation, errors):
     prefix = f"{host}: "
@@ -705,9 +747,11 @@ def validate_host(host, entry, route, server, writers, policy, auth_cfg, policy_
     if kind == "static":
         if route["file_servers"] != 1:
             errors.append(prefix + f"static route must have one file_server, found {route['file_servers']}")
-        if route["proxy_count"] or route["forward_auth"] or route["redirects"]:
-            errors.append(prefix + "static route must not proxy, forward-auth, or redirect")
-        if auth == "basic_auth":
+        if route["proxy_count"] or route["redirects"]:
+            errors.append(prefix + "static route must not proxy or redirect")
+        if auth == "authelia":
+            validate_authelia_forward_auth(route, auth_cfg, prefix, errors)
+        elif auth == "basic_auth":
             if len(route["basic_auth"]) != 1:
                 errors.append(prefix + "basic_auth site must have exactly one http_basic authentication handler")
             elif not route["basic_auth"][0].get("accounts"):
@@ -738,43 +782,8 @@ def validate_host(host, entry, route, server, writers, policy, auth_cfg, policy_
             errors.append(prefix + f"proxy upstreams {sorted(route['proxy_upstreams'])} != expected {sorted(expected_upstreams)}"
                           + (f" (missing={missing}, unexpected={unexpected})" if missing or unexpected else ""))
 
-        expected_auth_upstream = auth_cfg["upstream"]
         if auth == "authelia":
-            if not route["forward_auth"]:
-                errors.append(prefix + "authelia site has no forward_auth handler")
-            expected_request_headers = set(auth_cfg.get("forward_request_headers") or [])
-            expected_request_values = {
-                header: [value]
-                for header, value in (auth_cfg.get("forward_request_values") or {}).items()
-            }
-            expected_strip_headers = set(auth_cfg.get("strip_request_headers") or [])
-            expected_copy_headers = set(auth_cfg.get("copy_headers") or [])
-            for fwd in route["forward_auth"]:
-                if fwd["upstreams"] != [expected_auth_upstream]:
-                    errors.append(prefix + f"forward_auth upstreams {fwd['upstreams']} != [{expected_auth_upstream}]")
-                if not fwd["has_handle_response"]:
-                    errors.append(prefix + "forward_auth handler has no handle_response (auth bypass risk)")
-                else:
-                    validate_forward_auth_handle_response(fwd.get("handle_response"), prefix, errors)
-                if set(fwd["request_sets"]) != expected_request_headers:
-                    errors.append(prefix + f"forward_auth request headers {fwd['request_sets']} != expected {sorted(expected_request_headers)}")
-                if fwd.get("request_values") != expected_request_values:
-                    errors.append(prefix + f"forward_auth request header values {fwd.get('request_values')} != expected {expected_request_values}")
-                if set(fwd["request_deletes"]) != expected_strip_headers:
-                    errors.append(prefix + f"forward_auth stripped request headers {fwd['request_deletes']} != expected {sorted(expected_strip_headers)}")
-                actual_copy = set(fwd["copy_sets"])
-                if actual_copy != expected_copy_headers:
-                    errors.append(prefix + f"forward_auth copied headers {sorted(actual_copy)} != expected {sorted(expected_copy_headers)}")
-                for header in expected_copy_headers:
-                    expected_value = [f"{{http.reverse_proxy.header.{header}}}"]
-                    if fwd["copy_sets"].get(header) != expected_value:
-                        errors.append(prefix + f"forward_auth copy value for {header} is {fwd['copy_sets'].get(header)!r}, expected {expected_value}")
-                    if header not in fwd["copy_deletes"]:
-                        errors.append(prefix + f"forward_auth does not strip client-supplied {header} before copying")
-            if route["basic_auth"]:
-                errors.append(prefix + "authelia site unexpectedly has http_basic authentication")
-            if route["other_auth"]:
-                errors.append(prefix + f"unexpected auth providers: {route['other_auth']}")
+            validate_authelia_forward_auth(route, auth_cfg, prefix, errors)
         elif auth == "basic_auth":
             if len(route["basic_auth"]) != 1 or not route["basic_auth"][0].get("accounts"):
                 errors.append(prefix + "basic_auth site must have exactly one populated http_basic provider")

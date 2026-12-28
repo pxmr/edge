@@ -32,19 +32,9 @@ services:
       - caddy-config:/config
       # Access logs written by snippets/logging.caddyfile.
       - access-logs:/var/log/caddy
-      # GoAccess's generated report, served at logs.prmcn.dynv6.net.
+      # GoAccess's generated report, served at logs.prmcn.dynv6.net behind
+      # Authelia forward-auth.
       - stats-report:/srv/stats:ro
-      # Basic-auth hash for that report. Caddy resolves {file.*} while loading
-      # the config and refuses to start without it, so the file is required.
-      # create_host_path makes a missing file a loud start failure; the short
-      # bind syntax would silently create an empty directory instead.
-      # Rotating the hash needs a recreate, not a reload (see README).
-      - type: bind
-        source: /etc/edge/stats-auth
-        target: /etc/edge/stats-auth
-        read_only: true
-        bind:
-          create_host_path: false
     read_only: true
     tmpfs:
       - /tmp

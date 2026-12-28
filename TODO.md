@@ -17,10 +17,6 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
       kernel-level isolation is wanted. The container already removes host
       namespace/filesystem/network access, and GitHub PAT/SSH credentials have
       been stripped; only model auth and the Basic-auth password remain.
-- [ ] **`logs.prmcn.dynv6.net` brute-force/report exposure:** add a fail2ban jail
-      for its Basic-auth 401s (it has no access log today, so decide how to log
-      without duplicating the report) and/or move it behind Authelia; the report
-      contains client IPs.
 - [ ] **Backups and restore:** add `backup.sh`, a tested restore procedure and
       a schedule (explicitly deferred earlier; covers Immich, Seafile, Authelia,
       Umami and other stateful data).
@@ -144,8 +140,8 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
       icon sandbox, visitor IP auth/masking, domain/subdomain uniqueness.
 - [x] Unrom security fixes: React Router 8.5.4, `/api` proxy validation,
       open-redirect fix, Images workflow gated on CI success.
-- [x] `logs.prmcn.dynv6.net` Basic-auth still in use; `/etc/edge/stats-auth` remains
-      required for Caddy startup.
+- [x] Moved `logs.prmcn.dynv6.net` behind Authelia forward-auth (MFA) and
+      removed `/etc/edge/stats-auth` Basic-auth secret.
 
 ## Caddy policy verification
 

@@ -296,7 +296,9 @@ def render_host(host, entry):
         suffix = "permanent" if entry["status"] == 301 else str(entry["status"])
         lines.append(f"{indent}redir {entry['target']}{{uri}} {suffix}")
     elif kind == "static":
-        if auth == "basic_auth":
+        if auth == "authelia":
+            lines.append(f"{indent}import auth_gate")
+        elif auth == "basic_auth":
             basic = entry["basic_auth"]
             file_ref = "{file." + basic["password_file"] + "}"
             lines.extend([

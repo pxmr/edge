@@ -32,16 +32,10 @@ for host in $HOSTS; do
 		code=$(probe "$host" "$path")
 		attempt=$((attempt + 1))
 	done
-	# logs.prmcn.dynv6.net is behind basic auth, so 401 is its healthy answer: TLS
-	# negotiated and Caddy served the site. Everything else must be 2xx/3xx.
+	# Authelia-gated hosts answer 302 to the login portal; healthy is 2xx/3xx.
 	ok=0
 	case "$code" in
 		2*|3*) ok=1 ;;
-		401)
-			case "$host" in
-				logs.prmcn.dynv6.net) ok=1 ;;
-			esac
-			;;
 	esac
 	if [ "$ok" -eq 1 ]; then
 		printf '  %-32s %s\n' "$host" "$code"

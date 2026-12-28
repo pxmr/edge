@@ -146,12 +146,26 @@ def main():
 
         if kind == "static":
             try:
-                status, headers, _ = https_request(wire_host, "/", ctx=ctx, timeout=args.timeout)
+                status, headers, _ = https_request(
+                    wire_host, "/",
+                    headers={"Accept": "text/html"} if auth == "authelia" else None,
+                    ctx=ctx, timeout=args.timeout,
+                )
             except Exception as exc:  # noqa: BLE001
                 errors.append(f"{host}: static probe failed: {exc}")
                 continue
             checked += 1
-            if auth == "basic_auth":
+            if auth == "authelia":
+                if auth_portal is None:
+                    errors.append("policy: cannot identify Authelia portal host")
+                else:
+                    location = headers.get("location", "")
+                    prefix = f"https://{auth_portal}/?rd="
+                    if status != 302 or not location.startswith(prefix):
+                        errors.append(f"{host}: expected 302 -> {prefix}..., got {status} {location!r}")
+                if "noindex" not in headers.get("x-robots-tag", "").lower():
+                    errors.append(f"{host}: missing noindex header")
+            elif auth == "basic_auth":
                 if status != 401:
                     errors.append(f"{host}: static status {status} != 401")
                 if "basic" not in headers.get("www-authenticate", "").lower():

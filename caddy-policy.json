@@ -318,16 +318,12 @@
     },
     "logs.prmcn.dynv6.net": {
       "kind": "static",
-      "auth": "basic_auth",
+      "auth": "authelia",
       "headers_profile": "security_headers",
       "headers": {
         "X-Robots-Tag": "noindex, nofollow"
       },
-      "root": "/srv/stats",
-      "basic_auth": {
-        "username": "admin",
-        "password_file": "/etc/edge/stats-auth"
-      }
+      "root": "/srv/stats"
     },
     "www.nohonu.com": {
       "kind": "redirect",

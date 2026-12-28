@@ -52,7 +52,7 @@ and hand-installed copies of the systemd units.
 | `www.hardvoxel.com` | 301 → `hardvoxel.com`                                        |
 | `stats.unrom.com` | public collector paths only (`/script.js`, `/recorder.js`, `/api/send`, `/api/record`) → `umami:3000`; other paths 404 (`noindex`) |
 | `umami.prmcn.dynv6.net` | `umami:3000`, Authelia forward_auth (`noindex`)              |
-| `logs.prmcn.dynv6.net`  | static `stats-report` volume, basic auth (`noindex`)          |
+| `logs.prmcn.dynv6.net`  | static `stats-report` volume, Authelia forward-auth (`noindex`) |
 | `auth.prmcn.dynv6.net` | `authelia:9091` (SSO + MFA portal)                            |
 | `analytics.prmcn.dynv6.net` | `analytics:8787`, Authelia forward_auth (`noindex`)        |
 | `immich.prmcn.dynv6.net` | `immich-server:2283`, Immich's own auth (`noindex`)             |
@@ -200,9 +200,7 @@ Docs-only changes still run validation, smoke and the health checks, but they
 neither reload nor recreate the proxy, because its config is byte-identical.
 
 CI (`.github/workflows/validate.yml`) runs `docker compose config`, shellcheck
-and `bin/validate.sh` with a throwaway auth hash on every pull request. Set
-`STATS_AUTH_FILE` to point validation at a test hash when the real
-`/etc/edge/stats-auth` is not present.
+and `bin/validate.sh` on every pull request.
 
 ## Monitoring
 
@@ -284,10 +282,6 @@ cd /srv/edge
 docker network create --subnet 172.20.0.0/16 edge
 sudo install -D -m 600 -o "$USER" -g "$(id -gn)" .env.example /etc/edge/edge.env
 $EDITOR /etc/edge/edge.env
-# Report password for logs.prmcn.dynv6.net (see "Traffic logs")
-docker run --rm -it caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 caddy hash-password | sudo tee /etc/edge/stats-auth >/dev/null
-sudo chmod 600 /etc/edge/stats-auth
-# /etc/edge/stats-auth is required: Caddy will not load the config without it.
 docker compose up -d --build
 bin/smoke.sh
 bin/health.sh
@@ -342,20 +336,12 @@ docker compose logs -f goaccess               # parse errors land here
 
 `goaccess` runs `--log-format=CADDY` over `/logs/*.log` every five minutes and
 writes `index.html` to the `stats-report` volume, which Caddy serves at
-`logs.prmcn.dynv6.net` behind basic auth.
+`logs.prmcn.dynv6.net` behind Authelia forward-auth (MFA, no Basic auth).
 
 - Country and ASN panels stay empty until MaxMind databases are mounted; add
   `GeoLite2-City.mmdb` / `GeoLite2-ASN.mmdb` and pass `--geoip-database`.
-- Before deploying, point DNS for `logs.prmcn.dynv6.net` at this host (Caddy needs a
-  certificate for the smoke test) and create `/etc/edge/stats-auth` with a hash
-  from `caddy hash-password`.
-- The file must be **root-owned**, mode 600. The container drops
-  `CAP_DAC_OVERRIDE`, so root inside it cannot read a file owned by another
-  user (`open ...: permission denied`).
-- **Rotating the password takes a recreate, not a reload.** `{file.*}` is
-  resolved when the config is provisioned, and a reload of a byte-identical
-  config does not re-provision, so the old hash keeps working. Use
-  `docker compose up -d --wait --force-recreate caddy` (a few seconds).
+- Point DNS for `logs.prmcn.dynv6.net` at this host; Caddy needs a certificate
+  for the smoke test.
 - Adding or removing a site's log file takes effect on reload. Changing the
   rolling options of an existing file requires a restart, so prefer the
   recreate path for those edits.

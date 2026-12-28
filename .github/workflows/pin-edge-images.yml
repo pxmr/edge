@@ -113,17 +113,6 @@ jobs:
               raise SystemExit("expected one GoAccess pin in compose.yaml")
           compose.write_text(compose_text)
 
-          for doc in (pathlib.Path("README.md"), pathlib.Path(".env.example")):
-              doc_text = doc.read_text()
-              doc_text, doc_count = re.subn(
-                  r"(caddy:)[^@\s]+-alpine@sha256:[0-9a-f]+",
-                  lambda m: f"{m.group(1)}{caddy}-alpine@{alpine_digest}",
-                  doc_text,
-                  count=1,
-              )
-              if doc_count != 1:
-                  raise SystemExit(f"expected one Caddy helper pin in {doc}")
-              doc.write_text(doc_text)
           PY
           docker compose config -q
           if git diff --quiet; then
@@ -137,9 +126,7 @@ jobs:
         run: |
           set -euo pipefail
           docker build -t edge-caddy .
-          auth_file=$(mktemp)
-          docker run --rm edge-caddy caddy hash-password --plaintext ci > "$auth_file"
-          STATS_AUTH_FILE="$auth_file" bin/validate.sh
+          bin/validate.sh
 
       - name: Open pin PR
         if: steps.pin.outputs.changed == 'true'

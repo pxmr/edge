@@ -296,16 +296,7 @@ def run_suite(image, policy_path):
     hosts = policy["hosts"]
     errors = []
 
-    # Generate an ephemeral basic-auth hash if the caller did not provide one.
     temp_files = []
-    auth_file = Path(os.environ.get("STATS_AUTH_FILE", "/etc/edge/stats-auth"))
-    if not auth_file.is_file() or auth_file.stat().st_size == 0:
-        hashed = docker("run", "--rm", image, "caddy", "hash-password", "--plaintext", "integration-test")
-        if hashed.returncode != 0:
-            raise RuntimeError(f"failed to hash test password:\n{hashed.stdout}\n{hashed.stderr}")
-        auth_file = Path(tempfile.NamedTemporaryFile("w", delete=False).name)
-        auth_file.write(hashed.stdout.strip() + "\n")
-        temp_files.append(auth_file)
 
     log_dir = Path(tempfile.mkdtemp(prefix="caddy-policy-logs-"))
     os.chmod(log_dir, 0o777)
@@ -314,7 +305,6 @@ def run_suite(image, policy_path):
 
     adapt = docker(
         "run", "--rm",
-        "-v", f"{auth_file}:/etc/edge/stats-auth:ro",
         "-v", f"{ROOT / 'Caddyfile'}:/etc/caddy/Caddyfile:ro",
         "-v", f"{ROOT / 'sites'}:/etc/caddy/sites:ro",
         "-v", f"{ROOT / 'snippets'}:/etc/caddy/snippets:ro",
@@ -372,7 +362,6 @@ def run_suite(image, policy_path):
             "--network", network,
             "-p", f"127.0.0.1:{port}:8080",
             "-v", f"{config_file}:/etc/caddy/test.json:ro",
-            "-v", f"{auth_file}:/etc/edge/stats-auth:ro",
             "-v", f"{log_dir}:/var/log/caddy",
             image,
             "caddy", "run", "--config", "/etc/caddy/test.json",
@@ -402,12 +391,23 @@ def run_suite(image, policy_path):
 
             if kind == "static":
                 before = recorder.snapshot()
-                status, _, _ = http_request(port, wire_host, "/", "GET")
-                request_count += 1
-                if status != 401:
-                    errors.append(prefix + f"unauthenticated static request status {status} != 401")
-                if recorder.since(before):
-                    errors.append(prefix + "static/basic-auth request reached an upstream unexpectedly")
+                if entry.get("auth") == "authelia":
+                    status, _, _ = http_request(port, wire_host, "/", "GET", {"X-Test-Auth": "deny"})
+                    request_count += 1
+                    records = recorder.since(before)
+                    auth_hits = [r for r in records if r["service"] == "authelia:9091"
+                                 and r["path"].split("?", 1)[0] == auth_path]
+                    if status != 401:
+                        errors.append(prefix + f"authelia static request status {status} != 401")
+                    if len(auth_hits) != 1 or any(r["service"] != "authelia:9091" for r in records):
+                        errors.append(prefix + "authelia static request did not stop at forward_auth")
+                else:
+                    status, _, _ = http_request(port, wire_host, "/", "GET")
+                    request_count += 1
+                    if status != 401:
+                        errors.append(prefix + f"unauthenticated static request status {status} != 401")
+                    if recorder.since(before):
+                        errors.append(prefix + "static/basic-auth request reached an upstream unexpectedly")
                 continue
 
             # Proxy host: exercise every declared path rule boundary x method.
