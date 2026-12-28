@@ -15,7 +15,7 @@ services:
     volumes:
       - /var/lib/analytics/view:/data
     networks:
-      edge:
+      default:
         aliases:
           - analytics
     read_only: true
@@ -36,8 +36,3 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
-
-networks:
-  edge:
-    external: true
-    name: edge

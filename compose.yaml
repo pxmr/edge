@@ -78,6 +78,7 @@ services:
       analytics_default:
       authelia_default:
       kuma_default:
+      karakeep_default:
       doku_default:
       beszel_default:
       seafile_default:
@@ -171,6 +172,10 @@ networks:
   kuma_default:
     external: true
     name: kuma_default
+  # karakeep's default network: only the proxy and karakeep web join it.
+  karakeep_default:
+    external: true
+    name: karakeep_default
   # doku's default network: only the proxy joins it.
   doku_default:
     external: true

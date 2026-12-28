@@ -70,9 +70,29 @@ $out"
 	fi
 }
 
+edge_network_check() {
+	caddy="${EDGE_CADDY_CONTAINER:-edge-caddy-1}"
+	if ! members=$(docker network inspect edge \
+		--format '{{range .Containers}}{{println .Name}}{{end}}' 2>&1); then
+		fail=1
+		report="${report}${report:+
+}edge network inspect failed:
+$members"
+		return
+	fi
+	unexpected=$(printf '%s\n' "$members" | sed '/^$/d' | grep -vx "$caddy" || true)
+	if [ -n "$unexpected" ]; then
+		fail=1
+		report="${report}${report:+
+}unexpected containers on shared edge network:
+$unexpected"
+	fi
+}
+
 collect "smoke" ./bin/smoke.sh
 collect "health" ./bin/health.sh
 collect "policy drift" python3 ./bin/caddy_drift_check.py
+edge_network_check
 cert_check nohonu.com
 cert_check unrom.com
 disk_check

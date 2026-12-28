@@ -18,7 +18,8 @@ in the same CI/deploy path with no JVM or external solver dependency.
      override semantics (including `!override` and `!reset` tags).
    - Only the `caddy` service may publish host ports; no service may use
      `network_mode: host`. Caddy must publish `80/tcp`, `443/tcp` and
-     `443/udp`.
+     `443/udp`. No service other than `caddy` may join the shared `edge`
+     network; apps use their own per-app networks.
    - Every upstream in `caddy-policy.json` (including Authelia) is mapped to a
      compose service/alias and must share at least one network with Caddy.
      Services from the separate app repositories are reported as external; the

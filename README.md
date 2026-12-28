@@ -18,8 +18,10 @@ TLS automatically (Let's Encrypt), and routes by hostname.
                                                  unrom-api:3000
 ```
 
-Each app currently runs in its own repo and stack and joins the external `edge`
-network. The apps do not know about each other; only this proxy knows them all.
+Each app currently runs in its own repo and stack on its own per-app network;
+only Caddy joins them all. The shared `edge` network is for Caddy's static
+address and the host-gateway route to opencode. The apps do not know about each
+other; only this proxy knows them all.
 
 ## Deployment source of truth
 

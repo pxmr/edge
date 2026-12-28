@@ -69,11 +69,12 @@ per-stack git pull while still using the same pull, health gate, rollback and
 freeze path. `nohonu` and `umami` stay manual because their upgrades can
 migrate data.
 
-All application services join the external `edge` network. Only Caddy publishes
-ports `80` and `443`; the `127.0.0.1:3000`/`:3001` binds on unrom are debugging
-fallbacks, not required by the proxy. `opencode` is the exception: it runs on
-the host and the proxy reaches it on the bridge gateway, scoped by ufw — see
-[`opencode.md`](opencode.md).
+Each application runs on its own per-app network, and only Caddy joins every
+one of them; the shared `edge` network is for Caddy's static address and the
+host-gateway route to `opencode`. Only Caddy publishes ports `80` and `443`;
+the `127.0.0.1:3000`/`:3001` binds on unrom are debugging fallbacks, not
+required by the proxy. `opencode` runs on the host and the proxy reaches it on
+the bridge gateway, scoped by ufw — see [`opencode.md`](opencode.md).
 
 Umami's compose file (with pinned image digests) and retention job are versioned
 here under `stacks/umami/`, but the running host still uses copies in

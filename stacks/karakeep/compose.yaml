@@ -1,8 +1,8 @@
 # karakeep — private bookmark library with local AI tagging.
 #
-# Stateful stack on its own default network; only `web` joins the shared edge
-# network, where Caddy reaches it as `karakeep:3000`. Deployed manually from
-# this repository checkout:
+# Stateful stack on its own default network; the proxy joins that network,
+# where it reaches `web` as `karakeep:3000`. Deployed manually from this
+# repository checkout:
 #   docker compose -f /srv/edge/stacks/karakeep/compose.yaml up -d --wait
 #
 # Live host pieces:
@@ -41,7 +41,6 @@ services:
         condition: service_started
     networks:
       default:
-      edge:
         aliases:
           - karakeep
     logging: *logging
@@ -95,8 +94,3 @@ services:
     networks:
       - default
     logging: *logging
-
-networks:
-  edge:
-    external: true
-    name: edge

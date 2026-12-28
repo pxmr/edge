@@ -12,7 +12,7 @@ API and the built Vite bundle from the pinned
 | `/srv/edge/stacks/analytics/compose.yaml` | —  | stack definition                         |
 | `/srv/edge/sites/analytics.caddyfile`   | —    | public route behind Authelia             |
 
-The image runs read-only on its own network; only the proxy joins it. It has
+The image runs read-only on its own default network; only the proxy joins it. It has
 no database of its own: `analytics-refresh` replaces
 `/var/lib/analytics/view/analytics.db` from Umami and restarts `analytics-app`.
 

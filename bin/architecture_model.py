@@ -253,6 +253,8 @@ def load_compose_topology(errors):
                     })
                 if path == EDGE_COMPOSE and svc_name == "caddy" and net_key == "edge":
                     caddy_edge_ip = (attach or {}).get("ipv4_address") if isinstance(attach, dict) else None
+            if "edge" in nets and svc_name != "caddy":
+                fail(errors, f"{label}:{svc_name}: joins the shared edge network; use its per-app network")
             service_networks[(project, svc_name)] = nets
             if path == EDGE_COMPOSE and svc_name == "caddy":
                 caddy_networks = nets

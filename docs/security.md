@@ -100,8 +100,11 @@ sudo fail2ban-client set opencode unbanip 192.0.2.123
 - Public apps each live on their own compose default network; the proxy is the
   only container attached to all of them (`unrom_default`, `nohonu_default`,
   `namecada_default`, `veodee_default`, `umami_default`, `hardvoxel_default`,
-  `analytics_default`), so a compromised app cannot reach its neighbours.
-  Private stacks stay on `docker_web`, joined only by the proxy.
+  `analytics_default`, `karakeep_default`), so a compromised app cannot reach
+  its neighbours. The shared `edge` network carries only Caddy (and the host
+  gateway route for opencode); app containers never join it. Private stacks
+  stay on `docker_web`, joined only by the proxy. `bin/monitor.sh` alerts if
+  any non-Caddy container appears on `edge`.
 
 ## Accepted by design
 
