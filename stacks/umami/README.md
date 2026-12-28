@@ -29,8 +29,11 @@ the authenticated admin UI is `umami.prmcn.dynv6.net` behind Authelia.
 
 ## Retention
 
-The job deletes analytics rows older than 12 months. It must run against the
-Umami PostgreSQL container.
+The job runs hourly and deletes analytics rows older than 12 months. It also
+enforces row-count caps on the event tables, deleting the oldest rows beyond
+each cap: `website_event` 500k, `session` 200k, `session_data` 500k,
+`event_data` 500k, `heatmap_event` 500k, `revenue` 100k, `session_replay` 20k.
+It must run against the Umami PostgreSQL container.
 
 When the stack is moved into `edge`, install the versioned units (the SQL file
 is already in this repository and the unit reads it from `/srv/edge`):
