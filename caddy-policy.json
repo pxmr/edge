@@ -6,6 +6,10 @@
       "X-Forwarded-Method",
       "X-Forwarded-Uri"
     ],
+    "forward_request_values": {
+      "X-Forwarded-Method": "{http.request.method}",
+      "X-Forwarded-Uri": "{http.request.uri}"
+    },
     "strip_request_headers": [
       "Authorization"
     ],

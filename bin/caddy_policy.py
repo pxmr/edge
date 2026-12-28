@@ -55,10 +55,36 @@ def extract_forward_auth_details(handler):
             copy_sets[header] = list(values) if isinstance(values, list) else [values]
     return {
         "request_sets": sorted(request_sets),
+        "request_values": {
+            header: list(values) if isinstance(values, list) else [values]
+            for header, values in request_sets.items()
+        },
         "request_deletes": request_deletes,
         "copy_sets": copy_sets,
         "copy_deletes": sorted(copy_deletes),
+        "handle_response": handler.get("handle_response"),
     }
+
+def validate_forward_auth_handle_response(handle_response, prefix, errors):
+    """Check the forward_auth success branch that resumes the request."""
+    if not isinstance(handle_response, list) or len(handle_response) != 1:
+        count = len(handle_response) if isinstance(handle_response, list) else 0
+        errors.append(prefix + f"forward_auth handle_response must have exactly one success branch, got {count}")
+        return
+    branch = handle_response[0]
+    if not isinstance(branch, dict):
+        errors.append(prefix + "forward_auth handle_response branch must be an object")
+        return
+    if branch.get("match") != {"status_code": [2]}:
+        errors.append(prefix + f"forward_auth handle_response matcher {branch.get('match')!r} != {{'status_code': [2]}}")
+    routes = branch.get("routes")
+    if not isinstance(routes, list) or not routes:
+        errors.append(prefix + "forward_auth handle_response has no routes")
+        return
+    kinds = sorted({node.get("handler") for node in walk_handlers(branch) if isinstance(node.get("handler"), str)})
+    unexpected = [kind for kind in kinds if kind not in ("headers", "vars")]
+    if unexpected:
+        errors.append(prefix + f"forward_auth handle_response has unexpected handlers {unexpected}")
 
 
 def extract_route(route, index, auth_uri, errors):
@@ -569,6 +595,13 @@ def validate_top_level(compiled, policy, errors):
         value = auth.get(key)
         if not isinstance(value, list) or not value or not all(isinstance(v, str) and v for v in value):
             errors.append(f"policy: authelia.{key} must be a non-empty list of header names")
+    forward_values = auth.get("forward_request_values")
+    if not isinstance(forward_values, dict) or not forward_values or not all(
+        isinstance(k, str) and k and isinstance(v, str) and v for k, v in forward_values.items()
+    ):
+        errors.append("policy: authelia.forward_request_values must be a non-empty string-to-string object")
+    elif isinstance(auth.get("forward_request_headers"), list) and set(auth["forward_request_headers"]) != set(forward_values):
+        errors.append("policy: authelia.forward_request_values must have the same headers as forward_request_headers")
     hosts = policy.get("hosts")
     if not isinstance(hosts, dict) or not hosts:
         errors.append("policy: hosts must be a non-empty object")
@@ -710,6 +743,10 @@ def validate_host(host, entry, route, server, writers, policy, auth_cfg, policy_
             if not route["forward_auth"]:
                 errors.append(prefix + "authelia site has no forward_auth handler")
             expected_request_headers = set(auth_cfg.get("forward_request_headers") or [])
+            expected_request_values = {
+                header: [value]
+                for header, value in (auth_cfg.get("forward_request_values") or {}).items()
+            }
             expected_strip_headers = set(auth_cfg.get("strip_request_headers") or [])
             expected_copy_headers = set(auth_cfg.get("copy_headers") or [])
             for fwd in route["forward_auth"]:
@@ -717,8 +754,12 @@ def validate_host(host, entry, route, server, writers, policy, auth_cfg, policy_
                     errors.append(prefix + f"forward_auth upstreams {fwd['upstreams']} != [{expected_auth_upstream}]")
                 if not fwd["has_handle_response"]:
                     errors.append(prefix + "forward_auth handler has no handle_response (auth bypass risk)")
+                else:
+                    validate_forward_auth_handle_response(fwd.get("handle_response"), prefix, errors)
                 if set(fwd["request_sets"]) != expected_request_headers:
                     errors.append(prefix + f"forward_auth request headers {fwd['request_sets']} != expected {sorted(expected_request_headers)}")
+                if fwd.get("request_values") != expected_request_values:
+                    errors.append(prefix + f"forward_auth request header values {fwd.get('request_values')} != expected {expected_request_values}")
                 if set(fwd["request_deletes"]) != expected_strip_headers:
                     errors.append(prefix + f"forward_auth stripped request headers {fwd['request_deletes']} != expected {sorted(expected_strip_headers)}")
                 actual_copy = set(fwd["copy_sets"])
