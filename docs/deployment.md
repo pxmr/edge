@@ -46,7 +46,9 @@ it publishes an image and can join `bin/app-deploy.sh`.
 
 The host-side `compose.override.yaml` files for `unrom`, `namecada`, `veodee`,
 `nohonu` and `hardvoxel` are versioned in their app repositories, alongside
-each compose file.
+each compose file. An adapted unrom manifest for the target layout is also
+versioned at `stacks/unrom/compose.yaml`; the live host still runs the stack
+from `/srv/unrom` until the wider cutover.
 
 ### App updates
 

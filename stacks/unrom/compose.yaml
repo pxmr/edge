@@ -1,0 +1,71 @@
+# unrom — adapted from the app repository's deploy/compose.yaml plus its
+# compose.override.yaml for the target edge-owned stack layout.
+#
+# Differences from the app repo manifest:
+#   - no build contexts (edge deploys the published image by digest only)
+#   - no host-published localhost debug ports (the proxy reaches aliases)
+#   - bundled Caddy and freshdock services are omitted; edge's Caddy is the
+#     only proxy
+#   - override hardening is inlined (default network aliases, cap_drop ALL,
+#     no-new-privileges)
+#
+# Live host still runs from /srv/unrom until the stack-layout cutover.
+name: unrom
+
+services:
+  api:
+    image: ${UNROM_API_IMAGE:-ghcr.io/pxmr/unrom-api:e18eab3ccd58a4b44053b89e6839c82f2924f1a0@sha256:4f523520049b2ab108ab0f53aeb0bf5aab3117881cc17aa3aa0ee43853c9891e}
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3000"
+    networks:
+      default:
+        aliases:
+          - unrom-api
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+
+  web:
+    image: ${UNROM_WEB_IMAGE:-ghcr.io/pxmr/unrom-web:e18eab3ccd58a4b44053b89e6839c82f2924f1a0@sha256:db134fd123f08b26054cae20920b0252cf3e1c183720251b7f974a876ac6ff7f}
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3001"
+      # Server-side loaders call the API over the compose network.
+      API_URL: http://api:3000
+    networks:
+      default:
+        aliases:
+          - unrom-web
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3001/robots.txt').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      api:
+        # The loaders query the API per request; wait until it is actually
+        # serving so the first pages cannot fail or render an empty dataset.
+        condition: service_healthy
+    restart: unless-stopped
