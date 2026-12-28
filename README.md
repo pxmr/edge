@@ -234,9 +234,9 @@ Recurring caches stay bounded without manual pruning:
 ```sh
 # APT: do not keep .deb archives; unattended-upgrades removes old kernels.
 sudo install -D -m 644 host/apt/99-edge-clean /etc/apt/apt.conf.d/99-edge-clean
-# journald: cap the journal at 200M.
-sudo install -D -m 644 host/systemd/journald.conf.d/00-edge.conf \
-  /etc/systemd/journald.conf.d/00-edge.conf
+# journald: cap the journal at 200M (99- so it wins over later/other drop-ins).
+sudo install -D -m 644 host/systemd/journald.conf.d/99-edge.conf \
+  /etc/systemd/journald.conf.d/99-edge.conf
 sudo systemctl restart systemd-journald
 # Docker: default container log rotation (already present on the live host;
 # restart docker only on a new install or after changing this file).
