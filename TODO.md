@@ -85,6 +85,9 @@ UIs are behind Authelia (`auth.prmcn.dynv6.net`).
 - [x] Add adapted namecada manifest at `stacks/namecada/compose.yaml`; cut
       over live namecada, switch app-deploy, add `pin-namecada.yml`, remove
       `/srv/namecada`.
+- [x] Add adapted veodee manifest at `stacks/veodee/compose.yaml`; cut over
+      live veodee, switch app-deploy, add `pin-veodee.yml`, remove
+      `/srv/veodee`.
 - [x] Split Umami: public collector paths on `stats.unrom.com`, admin UI
       `umami.prmcn.dynv6.net` behind Authelia; fresh-DB admin password guard
       (`stacks/umami/`).

@@ -26,7 +26,7 @@ the deployment layer:
 | Umami     | `/srv/umami` (compose versioned in `stacks/umami/`) | `umami`, `db`                  | `umami_db-data`                                                                 | `/srv/umami/.env`                            |
 | unrom     | `/srv/edge/stacks/unrom` (compose versioned in `stacks/unrom/`) | `unrom-api`, `unrom-web` | none | none |
 | nohonu    | `/srv/nohonu`         | `nohonu-backend`, `nohonu-web` | `nohonu_nohonu_data`                                                            | not yet inventoried                          |
-| veodee    | `/srv/veodee`         | `veodee`                       | none                                                                            | not yet inventoried                          |
+| veodee    | `/srv/edge/stacks/veodee` (compose versioned in `stacks/veodee/`) | `veodee` | none | not yet inventoried |
 | namecada  | `/srv/edge/stacks/namecada` (compose versioned in `stacks/namecada/`) | `namecada` | none | none |
 | hardvoxel | `/srv/hardvoxel`      | `hardvoxel-web`                | none                                                                            | none                                         |
 | doku      | `/srv/edge/stacks/doku` (compose versioned in `stacks/doku/`) | `doku` | none (scan cache in tmpfs) | none |
@@ -46,10 +46,10 @@ it publishes an image and can join `bin/app-deploy.sh`.
 
 The host-side `compose.override.yaml` files for `unrom`, `namecada`, `veodee`,
 `nohonu` and `hardvoxel` are versioned in their app repositories, alongside
-each compose file. Unrom and namecada have cut over to the edge-owned
-manifests at `stacks/unrom/compose.yaml` and `stacks/namecada/compose.yaml`;
-their old `/srv/unrom` and `/srv/namecada` stack directories were removed.
-Other app stacks remain in `/srv/<app>` until their cutover.
+each compose file. Unrom, namecada and veodee have cut over to the edge-owned
+manifests at `stacks/unrom/compose.yaml`, `stacks/namecada/compose.yaml` and
+`stacks/veodee/compose.yaml`; their old `/srv/<app>` stack directories were
+removed. Other app stacks remain in `/srv/<app>` until their cutover.
 
 ### App updates
 
@@ -61,8 +61,8 @@ never started for six days.
 
 Updates now come from `systemd/edge-apps.timer`, which runs
 `bin/app-deploy.sh` every five minutes for the stateless stacks (`unrom`,
-`namecada`, and `analytics` from edge-owned manifests; `veodee` from its
-repo). It pulls the repo and images, recreates
+`namecada`, `veodee`, and `analytics` from edge-owned manifests). It pulls
+the repo and images, recreates
 health-gated, and alerts. A failed apply retags the previous images, rolls the
 compose commit back, and freezes the stack until
 `~/.cache/edge-apps/frozen-<stack>` is removed, so a bad `:latest` does not
@@ -156,9 +156,8 @@ replaces the running one. `systemd/edge-monitor.timer` runs the same checks on
 a schedule so a broken app is noticed without a deploy. `systemd/edge-deploy.timer`
 runs the deploy script itself every five minutes, making a merge the deploy;
 `pin-edge-images.yml` supplies the Caddy/GoAccess digest bumps,
-`pin-unrom.yml` and `pin-namecada.yml` open them for those stacks, the veodee
-image workflow opens pin PRs for `veodee`, and `pin-analytics.yml` opens them
-for `analytics`. `systemd/edge-apps.timer` runs
+`pin-unrom.yml`, `pin-namecada.yml`, `pin-veodee.yml` and `pin-analytics.yml`
+open them for their stacks. `systemd/edge-apps.timer` runs
 `bin/app-deploy.sh` for the stateless app stacks (pull, recreate health-gated,
 roll back a failed compose change, alert); stateful stacks stay manual.
 
