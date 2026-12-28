@@ -202,8 +202,8 @@ def scan_nested_matches(node, errors, path="route", allow_trailing_dot_guard=Fal
                 if not isinstance(header_re, dict) or set(header_re) != {"Host"} or not isinstance(host_re, dict):
                     errors.append(f"{path}: unsupported header_regexp guard shape")
                     return
-                if host_re.get("pattern") != r"\.$":
-                    errors.append(f"{path}: trailing-dot guard must match Host regexp \\.$")
+                if host_re.get("pattern") != r"\.(:[0-9]+)?$":
+                    errors.append(f"{path}: trailing-dot guard must match Host regexp \\.(:[0-9]+)?$")
                     return
             elif set(matcher) != {"path"}:
                 errors.append(f"{path}: unsupported nested matcher keys {sorted(matcher)} (only path/trailing-dot guard are modeled)")

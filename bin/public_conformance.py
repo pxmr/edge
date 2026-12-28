@@ -222,18 +222,18 @@ def main():
         pass
     checked += 1
 
-    # Trailing-dot Host must fail closed (same TLS SNI, Host with trailing dot).
-    trailing_host = "immich.prmcn.dynv6.net."
-    try:
-        status, _, _ = https_request(
-            "immich.prmcn.dynv6.net", "/",
-            headers={"Host": trailing_host}, ctx=ctx, timeout=args.timeout,
-        )
-        checked += 1
-        if status != 421:
-            errors.append(f"trailing-dot Host: status {status} != 421")
-    except Exception as exc:  # noqa: BLE001
-        errors.append(f"trailing-dot Host probe failed: {exc}")
+    # Trailing-dot Host (with or without an explicit port) must fail closed.
+    for trailing_host in ("immich.prmcn.dynv6.net.", "immich.prmcn.dynv6.net.:443"):
+        try:
+            status, _, _ = https_request(
+                "immich.prmcn.dynv6.net", "/",
+                headers={"Host": trailing_host}, ctx=ctx, timeout=args.timeout,
+            )
+            checked += 1
+            if status != 421:
+                errors.append(f"trailing-dot Host {trailing_host!r}: status {status} != 421")
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"trailing-dot Host {trailing_host!r} probe failed: {exc}")
 
     if errors:
         print("Public conformance FAILED:", file=sys.stderr)

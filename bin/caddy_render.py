@@ -275,7 +275,7 @@ def render_host(host, entry):
     if entry.get("reject_trailing_dot_status") is not None:
         status = entry["reject_trailing_dot_status"]
         lines.extend([
-            f"{indent}@trailing_dot header_regexp Host `\\.$`",
+            f"{indent}@trailing_dot header_regexp Host `\\.(:[0-9]+)?$`",
             f"{indent}handle @trailing_dot {{",
             f"{indent}\trespond {status}",
             f"{indent}}}",

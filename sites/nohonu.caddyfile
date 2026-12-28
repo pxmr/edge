@@ -40,7 +40,7 @@ https:// {
 	tls {
 		on_demand
 	}
-	@trailing_dot header_regexp Host `\.$`
+	@trailing_dot header_regexp Host `\.(:[0-9]+)?$`
 	handle @trailing_dot {
 		respond 421
 	}

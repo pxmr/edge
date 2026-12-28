@@ -509,7 +509,12 @@ def run_suite(image, policy_path):
                 errors.append(f"host normalization {wire_host!r}: unexpectedly called forward_auth")
 
         # Trailing-dot Host must fail closed (421), not fall through to nohonu backend.
-        for wire_host in ("immich.prmcn.dynv6.net.", "www.nohonu.com."):
+        for wire_host in (
+            "immich.prmcn.dynv6.net.",
+            "www.nohonu.com.",
+            "immich.prmcn.dynv6.net.:443",
+            "www.nohonu.com.:443",
+        ):
             before = recorder.snapshot()
             status, _, _ = http_request(port, wire_host, "/", "GET")
             request_count += 1
