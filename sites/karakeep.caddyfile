@@ -4,6 +4,9 @@ karakeep.prmcn.dynv6.net {
 	encode zstd gzip
 	import platform_headers
 	import logging karakeep
-	header X-Robots-Tag "noindex, nofollow"
+	header {
+		X-Robots-Tag "noindex, nofollow"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' ws: wss:; media-src 'self' blob: https:; worker-src 'self' blob:; frame-src 'self' blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+	}
 	reverse_proxy karakeep:3000
 }

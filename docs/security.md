@@ -165,13 +165,16 @@ health-gated. `nohonu` and `umami` remain manual stateful stacks.
 
 ## Known risks, ranked
 
-1. **App-specific CSPs are still missing on most apps.** Platform framing and
-   permissions headers are set (`platform_headers`), and
-   Authelia/hardvoxel/unrom/veodee send their own CSPs, but Immich, Karakeep,
-   Seafile, Umami, analytics, Doku, Kuma, Beszel, Nohonu and the logs report
-   have no app CSP yet. A strict CSP can break these apps; add/report-only test
-   per app. Customer custom domains and `*.nohonu.com` intentionally omit
-   framing denial.
+1. **CSP allowances on complex UIs.** Every platform host now sends a
+   `Content-Security-Policy`; Authelia/hardvoxel/unrom/veodee have app-specific
+   policies, while Immich, Karakeep, Seafile, Umami, analytics, Doku, Kuma,
+   Beszel, Nohonu and the GoAccess report have conservative policies matching
+   their current resource needs. Several authenticated web apps still require
+   `'unsafe-inline'` (and some `'unsafe-eval'`) for their frameworks, so those
+   policies restrict external script origins, framing and plugins rather than
+   inline script execution. Tighten further with report-only testing if an app
+   can drop those allowances. Customer custom domains and `*.nohonu.com`
+   intentionally omit framing denial.
 2. **Reboot pending** for kernel 6.12.118 (see above).
 
 ## Verify

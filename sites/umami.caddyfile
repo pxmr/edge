@@ -17,7 +17,10 @@ stats.unrom.com {
 umami.prmcn.dynv6.net {
 	encode zstd gzip
 	import platform_headers
-	header X-Robots-Tag "noindex, nofollow"
+	header {
+		X-Robots-Tag "noindex, nofollow"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' ws: wss:; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+	}
 	import auth_gate
 	reverse_proxy umami:3000
 }

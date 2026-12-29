@@ -26,10 +26,6 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
       dead-man's-switch.
 - [ ] **Authelia SMTP notifier:** configure SMTP so identity-verification codes
       are delivered by email instead of `/srv/authelia/data/notification.txt`.
-- [ ] **App-specific CSPs:** add report-only then enforced CSPs where safe for
-      Nohonu, Immich, Karakeep, Seafile and admin UIs; the platform
-      framing/permissions baseline and unrom/veodee CSPs are in place and
-      customer domains intentionally omit framing denial.
 - [ ] **Seafile/Seadoc upgrade:** plan and test the major Seafile/Seadoc upgrade
       (currently `13.0.25`/old Seadoc); complete a tested restore before
       touching production.
@@ -146,6 +142,10 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
       per file, 100 MB uncompressed total), streamed GitHub archive downloads
       with early 50 MB cutoff, validated Git refs (`nohonu` 70870b2; edge PR
       #10).
+- [x] App-specific CSPs for all remaining platform hosts: Nohonu, Immich,
+      Karakeep, Seafile, Umami, analytics, Doku, Kuma, Beszel, GoAccess logs;
+      platform framing/permissions baseline and customer-domain exception
+      documented.
 
 ## Caddy policy verification
 

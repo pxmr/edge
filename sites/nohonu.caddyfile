@@ -4,6 +4,7 @@ nohonu.com {
 	encode zstd gzip
 	import platform_headers
 	import logging nohonu
+	header Content-Security-Policy "default-src 'self'; script-src 'self' https://stats.unrom.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://stats.unrom.com; frame-src 'self'; media-src 'self' blob: https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 	handle_path /api/* {
 		reverse_proxy nohonu-backend:8080
 	}

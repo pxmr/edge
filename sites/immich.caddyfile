@@ -3,6 +3,9 @@
 immich.prmcn.dynv6.net {
 	import platform_headers
 	import logging immich
-	header X-Robots-Tag "noindex"
+	header {
+		X-Robots-Tag "noindex"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' ws: wss: https://tiles.immich.cloud; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+	}
 	reverse_proxy immich-server:2283
 }
