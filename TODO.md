@@ -140,6 +140,10 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
       `/etc/edge/{immich,karakeep,seafile}.env` (600 debian:debian), versioned
       templates and `docs/secrets.md`, updated compose/backup path, removed
       stale `/home/debian/docker/immich/.env` and unused `AUTH_HASH`.
+- [x] Version Umami maintenance: versioned `backup.sh` + backup/retention
+      systemd units and added `stacks/umami/install-maintenance.sh`; installed
+      and verified backup + retention runs.
+- Seafile/Seadoc major upgrade dropped from scope by decision (not doing).
 
 ## Caddy policy verification
 
