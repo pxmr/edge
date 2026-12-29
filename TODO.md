@@ -30,8 +30,6 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
       Nohonu, Veodee, Immich, Karakeep, Seafile and admin UIs; the platform
       framing/permissions baseline and unrom CSP are in place and customer
       domains intentionally omit framing denial.
-- [ ] **Unrom dependency/build hardening:** pin base images and Actions, and
-      upgrade Hono patch versions.
 - [ ] **Nohonu archive/ref hardening:** cap ZIP decompression size/file count,
       stream GitHub archive downloads before the 50 MB check, and validate
       `ref`.
@@ -143,6 +141,10 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
 - [x] Unrom data-path hardening: streamed/cacheable exports with HEAD/ETag/304,
       CipherOS reference-URL validation, analytics script SRI + CSP allowlist
       (`unrom` 0bca1c2, edge `83d6a7f`).
+- [x] Unrom dependency/build hardening: pinned `node:24-bookworm-slim` digest,
+      pinned all workflow Actions by SHA, upgraded Hono 4.13.28 and
+      @hono/node-server 2.2.0 (`npm audit` 0); images `1340320` pinned via edge
+      PR #9.
 
 ## Caddy policy verification
 
