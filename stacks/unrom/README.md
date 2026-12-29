@@ -12,4 +12,4 @@ target stack layout.
 
 The live host runs this edge-owned manifest (`docker compose up -d --wait` in
 this directory); `bin/app-deploy.sh` uses it without a per-stack git pull, and
-`.github/workflows/pin-unrom.yml` opens digest-pin PRs for it.
+`.github/workflows/pin-apps.yml` opens digest-pin PRs for it.

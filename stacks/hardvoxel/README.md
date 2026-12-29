@@ -7,5 +7,5 @@ Adapted edge-owned manifest for the `hardvoxel` site, copied from
   image tag + digest and runs on default `hardvoxel_default`.
 - `cap_drop: ALL` and `no-new-privileges` inlined; no build context or source
   directory needed on the host.
-- Auto-deployed by `bin/app-deploy.sh`; `.github/workflows/pin-hardvoxel.yml`
+- Auto-deployed by `bin/app-deploy.sh`; `.github/workflows/pin-apps.yml`
   opens digest-pin PRs.

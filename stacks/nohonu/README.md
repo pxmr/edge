@@ -9,4 +9,4 @@ Adapted edge-owned manifest for the `nohonu` stack, copied from `pxmr/nohonu`'s
 - Hardening inlined: `cap_drop: ALL`, web nginx `cap_add`s,
   `no-new-privileges`, backend user `node`.
 - Manual stateful stack (not auto-deployed by `edge-apps.timer`).
-- `.github/workflows/pin-nohonu.yml` opens digest-pin PRs for it.
+- `.github/workflows/pin-apps.yml` opens digest-pin PRs for it.

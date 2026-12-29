@@ -158,9 +158,9 @@ images, rolls the compose commit back, and freezes the stack until
 because upgrades can migrate data.
 
 Stateless production images (`unrom`, `namecada`, `veodee`, `analytics`) are
-pinned by immutable commit tag and digest. Their CI workflows open digest-bump
-PRs after publishing, and `edge/.github/workflows/pin-analytics.yml` polls the
-analytics image; `edge-apps.timer` applies only reviewed merges and remains
+pinned by immutable commit tag and digest. `.github/workflows/pin-apps.yml`
+polls the upstream repositories and opens validated digest-bump PRs after
+publishing; `edge-apps.timer` applies only reviewed merges and remains
 health-gated. `nohonu` and `umami` remain manual stateful stacks.
 
 ## Known risks, ranked

@@ -1,0 +1,231 @@
+name: Pin app images
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  pin:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: unrom
+            source_repo: unrom
+            images: unrom-api unrom-web
+            compose_files: stacks/unrom/compose.yaml
+            tag_prefix: ""
+            tag_sha_length: "40"
+          - app: namecada
+            source_repo: namecada
+            images: namecada-site
+            compose_files: stacks/namecada/compose.yaml
+            tag_prefix: "sha-"
+            tag_sha_length: "40"
+          - app: veodee
+            source_repo: veodee
+            images: veodee
+            compose_files: stacks/veodee/compose.yaml
+            tag_prefix: "sha-"
+            tag_sha_length: "7"
+          - app: nohonu
+            source_repo: nohonu
+            images: nohonu-web nohonu-backend
+            compose_files: stacks/nohonu/compose.yaml
+            tag_prefix: "sha-"
+            tag_sha_length: "7"
+          - app: hardvoxel
+            source_repo: hardvoxel
+            images: hardvoxel-web
+            compose_files: stacks/hardvoxel/compose.yaml
+            tag_prefix: "sha-"
+            tag_sha_length: "7"
+          - app: analytics
+            source_repo: analytics
+            images: analytics
+            compose_files: stacks/analytics/compose.yaml stacks/analytics/compose.override.yaml
+            tag_prefix: "sha-"
+            tag_sha_length: "7"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Resolve ${{ matrix.app }} image
+        id: image
+        env:
+          APP: ${{ matrix.app }}
+          OWNER: ${{ github.repository_owner }}
+          SOURCE_REPO: ${{ matrix.source_repo }}
+          IMAGES: ${{ matrix.images }}
+          TAG_PREFIX: ${{ matrix.tag_prefix }}
+          TAG_SHA_LENGTH: ${{ matrix.tag_sha_length }}
+        run: |
+          set -euo pipefail
+          if [ "$APP" = "analytics" ]; then
+            revision=$(docker buildx imagetools inspect "ghcr.io/${OWNER}/analytics:main" --format '{{json .Image}}' \
+              | python3 -c 'import json, sys; print(json.load(sys.stdin)["config"]["Labels"]["org.opencontainers.image.revision"])')
+            if [ -z "$revision" ]; then
+              echo "could not resolve analytics revision label" >&2
+              exit 1
+            fi
+            sha="$revision"
+          else
+            sha=$(git ls-remote "https://github.com/${OWNER}/${SOURCE_REPO}.git" refs/heads/main | awk '{print $1}')
+            if [ -z "$sha" ]; then
+              echo "could not resolve ${APP} main" >&2
+              exit 1
+            fi
+          fi
+          tag="${TAG_PREFIX}${sha:0:$TAG_SHA_LENGTH}"
+          digests=""
+          for image in $IMAGES; do
+            if ! digest=$(docker buildx imagetools inspect "ghcr.io/${OWNER}/${image}:${tag}" --format '{{.Manifest.Digest}}' 2>/dev/null); then
+              echo "${image} image for ${tag} is not published yet"
+              echo "ready=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            digests="${digests:+$digests }$digest"
+          done
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "digests=${digests}" >> "$GITHUB_OUTPUT"
+
+      - name: Update pinned ${{ matrix.app }} images
+        id: pin
+        if: steps.image.outputs.ready == 'true'
+        env:
+          OWNER: ${{ github.repository_owner }}
+          IMAGES: ${{ matrix.images }}
+          COMPOSE_FILES: ${{ matrix.compose_files }}
+          TAG: ${{ steps.image.outputs.tag }}
+          DIGESTS: ${{ steps.image.outputs.digests }}
+        run: |
+          set -euo pipefail
+          python3 - "$OWNER" "$COMPOSE_FILES" "$IMAGES" "$TAG" "$DIGESTS" <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          owner, compose_files, images, tag, digests = sys.argv[1:]
+          paths = [pathlib.Path(path) for path in compose_files.split()]
+          texts = {path: path.read_text() for path in paths}
+          image_names = images.split()
+          image_digests = digests.split()
+          if len(image_names) != len(image_digests):
+              raise SystemExit(f"expected {len(image_names)} digests, got {len(image_digests)}")
+          for name, digest in zip(image_names, image_digests):
+              pattern = re.compile(
+                  r"(ghcr\.io/" + re.escape(owner) + r"/" + re.escape(name) + r":)[^@}\s]+@sha256:[0-9a-f]+"
+              )
+              total = 0
+              for path in paths:
+                  texts[path], count = pattern.subn(
+                      lambda m, value=digest: f"{m.group(1)}{tag}@{value}", texts[path]
+                  )
+                  total += count
+              if total != 1:
+                  raise SystemExit(f"expected one {name} pin, replaced {total}")
+          for path, text in texts.items():
+              path.write_text(text)
+          PY
+          compose_args=()
+          for file in $COMPOSE_FILES; do
+            compose_args+=(-f "$file")
+          done
+          docker compose "${compose_args[@]}" config -q
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check for existing pin PR
+        id: pr
+        if: steps.image.outputs.ready == 'true' && steps.pin.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APP: ${{ matrix.app }}
+          SHA: ${{ steps.image.outputs.sha }}
+          TAG: ${{ steps.image.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ "$APP" = "analytics" ]; then
+            branch="chore/pin-${APP}-${TAG}"
+          else
+            branch="chore/pin-${APP}-${SHA::12}"
+          fi
+          echo "branch=${branch}" >> "$GITHUB_OUTPUT"
+          number=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            echo "pin PR #${number} already open for ${branch}"
+            echo "open=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "open=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate updated pins
+        if: steps.pr.outputs.open == 'false'
+        run: |
+          set -euo pipefail
+          # xcaddy downloads modules at build time; a transient proxy/sumdb
+          # failure should not turn the check red.
+          for attempt in 1 2 3; do
+            if docker build -t edge-caddy .; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            echo "docker build failed (attempt $attempt); retrying in 15s" >&2
+            sleep 15
+          done
+          bin/validate.sh
+
+      - name: Open digest pin PR
+        if: steps.pr.outputs.open == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APP: ${{ matrix.app }}
+          IMAGES: ${{ matrix.images }}
+          COMPOSE_FILES: ${{ matrix.compose_files }}
+          SHA: ${{ steps.image.outputs.sha }}
+          TAG: ${{ steps.image.outputs.tag }}
+          BRANCH: ${{ steps.pr.outputs.branch }}
+        run: |
+          set -euo pipefail
+          branch="$BRANCH"
+          if [ "$APP" = "analytics" ]; then
+            label="$TAG"
+          else
+            label="${SHA::12}"
+          fi
+          set -- $IMAGES
+          count=$#
+          subject="$1"
+          shift
+          for image in "$@"; do
+            subject="${subject} and ${image}"
+          done
+          if [ "$count" -eq 1 ]; then
+            noun="image"
+            digest_noun="digest"
+          else
+            noun="images"
+            digest_noun="digests"
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add -- $COMPOSE_FILES
+          git commit -m "${APP}: pin ${noun} to ${label}"
+          git push --force origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "${APP}: pin ${noun} to ${label}" \
+            --body "Pins ${subject} to the immutable commit tag ${TAG} and ${digest_noun} built from ${SHA}."

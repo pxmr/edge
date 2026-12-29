@@ -160,9 +160,8 @@ rollback cannot fix an upstream outage, and a config that fails to load never
 replaces the running one. `systemd/edge-monitor.timer` runs the same checks on
 a schedule so a broken app is noticed without a deploy. `systemd/edge-deploy.timer`
 runs the deploy script itself every five minutes, making a merge the deploy;
-`pin-edge-images.yml` supplies the Caddy/GoAccess digest bumps,
-`pin-unrom.yml`, `pin-namecada.yml`, `pin-veodee.yml`, `pin-nohonu.yml`,
-`pin-hardvoxel.yml` and `pin-analytics.yml` open them for their stacks.
+`pin-edge-images.yml` supplies the Caddy/GoAccess digest bumps and
+`pin-apps.yml` opens validated digest-bump PRs for the app stacks.
 `systemd/edge-apps.timer` runs
 `bin/app-deploy.sh` for the stateless app stacks (pull, recreate health-gated,
 roll back a failed compose change, alert); stateful stacks stay manual.

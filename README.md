@@ -85,6 +85,7 @@ host/                  sshd, fail2ban, apt, journald and docker host defaults
 systemd/               edge-monitor, edge-deploy, edge-apps, edge-alert, edge-cleanup units
 monitor.env.example    alert destination template (copy to /etc/edge/monitor.env)
 .github/workflows/pin-edge-images.yml  scheduled Caddy/GoAccess digest PRs
+.github/workflows/pin-apps.yml         scheduled app image digest PRs
 bin/deploy.sh          pull, validate, reload-or-recreate, smoke, rollback
 bin/validate.sh        Caddyfile + compose validation (used by deploy and CI)
 bin/caddy_render.py    render sites/*.caddyfile from caddy-policy.json
@@ -164,9 +165,9 @@ What it does:
 `edge-deploy.timer` runs the same script every five minutes, so a merged change
 is live without a manual deploy. CI validates the pull request first; disable
 the timer if you prefer to deploy by hand. `.github/workflows/pin-edge-images.yml`
-opens PRs for the pinned Caddy and GoAccess digests; the stateless app image
-workflows and `.github/workflows/pin-analytics.yml` open digest-pin PRs for
-their stacks, so an image bump is also reviewed before merge.
+opens PRs for the pinned Caddy and GoAccess digests; `.github/workflows/pin-apps.yml`
+opens digest-pin PRs for the app stacks, so an image bump is also validated and
+reviewed before merge.
 
 ```sh
 sudo install -m 644 systemd/edge-deploy.* systemd/edge-apps.* systemd/edge-alert@.service /etc/systemd/system/
