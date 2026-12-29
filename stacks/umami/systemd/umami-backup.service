@@ -1,0 +1,11 @@
+[Unit]
+Description=Back up the Umami PostgreSQL database
+Documentation=file:///srv/edge/stacks/umami/README.md
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/umami-backup
+Nice=10
+IOSchedulingClass=idle

@@ -10,13 +10,15 @@ cd /srv/edge/stacks/umami
 sudo docker compose --env-file /etc/edge/umami.env up -d --wait
 ```
 
-The retention SQL and host scripts live in this directory:
+The retention SQL, maintenance scripts and host units live in this directory:
 
 - `retention.sql`
+- `backup.sh` (installed as `/usr/local/bin/umami-backup`)
 - `start-edge.sh`
 - `bootstrap-admin.mjs`
-- `/etc/systemd/system/umami-retention.service`
-- `/etc/systemd/system/umami-retention.timer`
+- `systemd/umami-retention.service`, `systemd/umami-retention.timer`
+- `systemd/umami-backup.service`, `systemd/umami-backup.timer`
+- `install-maintenance.sh`
 
 ## Admin bootstrap
 
@@ -47,18 +49,21 @@ each cap: `website_event` 500k, `session` 200k, `session_data` 500k,
 `event_data` 500k, `heatmap_event` 500k, `revenue` 100k, `session_replay` 20k.
 It must run against the Umami PostgreSQL container.
 
-Install/update the versioned retention units from this repository:
+The retention unit targets `/srv/edge/stacks/umami/retention.sql` and database
+container `umami-db-1`.
+
+Install/update both maintenance jobs from this repository:
 
 ```sh
-sudo install -m 644 stacks/umami/systemd/umami-retention.service \
-  /etc/systemd/system/umami-retention.service
-sudo install -m 644 stacks/umami/systemd/umami-retention.timer \
-  /etc/systemd/system/umami-retention.timer
-sudo systemctl daemon-reload
-sudo systemctl enable --now umami-retention.timer
+sudo stacks/umami/install-maintenance.sh
 ```
 
-The unit targets `/srv/edge/stacks/umami/retention.sql` and database container
-`umami-db-1`.
+This installs `backup.sh` to `/usr/local/bin/umami-backup`, installs all four
+unit files, reloads systemd, and enables the hourly retention timer plus the
+daily 03:30 UTC backup timer.
 
-The companion `umami-backup.timer` is still host-only and is not versioned here.
+## Backup
+
+`umami-backup.timer` runs daily around 03:30 UTC and writes a custom-format
+`pg_dump` to `/var/backups/umami/umami-<UTC>.dump` (mode 600, 14-day retention).
+The dump stays on the host until the off-box backup work is set up.

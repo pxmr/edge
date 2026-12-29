@@ -43,8 +43,8 @@ the deployment layer:
 from its edge-owned manifest like the other stateless stacks. Secrets inventory
 and rotation notes live in [`docs/secrets.md`](secrets.md).
 
-`/etc/systemd/system` also holds `umami-retention.timer` and an unversioned
-`umami-backup.timer`; neither is installed from this repository yet.
+Umami's retention and backup units live in `stacks/umami/systemd/` and are
+installed from the repository with `sudo stacks/umami/install-maintenance.sh`.
 
 The host-side `compose.override.yaml` files for `unrom`, `namecada`, `veodee`,
 `nohonu` and `hardvoxel` are versioned in their app repositories, alongside

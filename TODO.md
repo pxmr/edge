@@ -33,9 +33,6 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
       and volumes and fill their "Secrets" column in `docs/deployment.md`.
 - [ ] **Throwaway-host test:** validate the whole stack on a throwaway host
       before touching production (especially before Seafile upgrade/migration).
-- [ ] **Version Umami maintenance:** version `umami-backup` next to the
-      retention job and move retention units to a versioned installer or
-      Compose sidecar.
 - [ ] **Re-check host hardening:** after rebuilds verify SSH, fail2ban, ufw and
       Authelia against `docs/security.md`; confirm `docs/security.md` no longer
       lists stale reboot/version state.
