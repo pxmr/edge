@@ -33,14 +33,15 @@ the deployment layer:
 | doku      | `/srv/edge/stacks/doku` (compose versioned in `stacks/doku/`) | `doku` | none (scan cache in tmpfs) | none |
 | beszel    | `/srv/edge/stacks/beszel` (compose versioned in `stacks/beszel/`) | `beszel`, `beszel-agent` | `beszel_data`, `beszel_agent_data`, `beszel_socket` | `/etc/edge/beszel-agent.env` (`KEY` for the agent, deploy-user owned) |
 | uptime-kuma | `/srv/edge/stacks/kuma` (compose versioned in `stacks/kuma/`) | `uptime-kuma` | `kuma_data` | none |
-| seafile   | `/srv/edge/stacks/seafile` (compose versioned in `stacks/seafile/`) | `seafile`, `seadoc`, `db` (`seafile-mysql`), `redis` (`seafile-redis`) | `/opt/seafile-data`, `/opt/seadoc-data`, `/opt/seafile-mysql/db` | `/opt/seafile/.env` |
-| immich    | `/srv/edge/stacks/immich` (compose versioned in `stacks/immich/`) | `immich-server`, `immich-machine-learning`, `redis`, `database` (`immich_postgres`) | `/srv/immich/library`, `/srv/immich/postgres`, `/srv/immich/model-cache` | `/srv/immich/.env` |
+| seafile   | `/srv/edge/stacks/seafile` (compose versioned in `stacks/seafile/`) | `seafile`, `seadoc`, `db` (`seafile-mysql`), `redis` (`seafile-redis`) | `/opt/seafile-data`, `/opt/seadoc-data`, `/opt/seafile-mysql/db` | `/etc/edge/seafile.env` |
+| immich    | `/srv/edge/stacks/immich` (compose versioned in `stacks/immich/`) | `immich-server`, `immich-machine-learning`, `redis`, `database` (`immich_postgres`) | `/srv/immich/library`, `/srv/immich/postgres`, `/srv/immich/model-cache` | `/etc/edge/immich.env` |
 | analytics | `/srv/edge/stacks/analytics` (compose + refresh scripts versioned) | `analytics-app` UI/API | `/var/lib/analytics/view/analytics.db` | GHCR pull credentials if the package is private |
 | opencode  | `/srv/edge/stacks/opencode` (compose + Dockerfile) | `opencode` (hardened container) | `/home/opencode` bind mount (repos, toolchains, sessions, provider auth) | `/etc/edge/opencode.env` |
-| karakeep  | `/srv/edge/stacks/karakeep` (compose versioned in `stacks/karakeep/`) | `web`, `chrome`, `meilisearch`, `ollama` | `/srv/karakeep/data`, `/srv/karakeep/meilisearch`, `/srv/karakeep/ollama`; local backups in `/var/backups/karakeep` | `/srv/karakeep/.env` |
+| karakeep  | `/srv/edge/stacks/karakeep` (compose versioned in `stacks/karakeep/`) | `web`, `chrome`, `meilisearch`, `ollama` | `/srv/karakeep/data`, `/srv/karakeep/meilisearch`, `/srv/karakeep/ollama`; local backups in `/var/backups/karakeep` | `/etc/edge/karakeep.env` |
 
 `hardvoxel` publishes `ghcr.io/pxmr/hardvoxel-web` from CI and is deployed
-from its edge-owned manifest like the other stateless stacks.
+from its edge-owned manifest like the other stateless stacks. Secrets inventory
+and rotation notes live in [`docs/secrets.md`](secrets.md).
 
 `/etc/systemd/system` also holds `umami-retention.timer` and an unversioned
 `umami-backup.timer`; neither is installed from this repository yet.

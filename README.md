@@ -79,6 +79,7 @@ stacks/umami/          versioned Umami compose + retention job (applied manually
 docs/deployment.md     target host deployment model and migration checklist
 docs/opencode.md       the opencode host process and its route
 docs/security.md       host baseline, fail2ban jail and known risks
+docs/secrets.md        host secret locations and rotation notes
 docs/architecture-model.md  structural invariants checked by bin/architecture_model.py
 host/                  sshd, fail2ban, apt, journald and docker host defaults
 systemd/               edge-monitor, edge-deploy, edge-apps, edge-alert, edge-cleanup units

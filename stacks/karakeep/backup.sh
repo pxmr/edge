@@ -7,6 +7,7 @@ umask 077
 
 src=/srv/karakeep
 edge=/srv/edge
+env_file=/etc/edge/karakeep.env
 dst=/var/backups/karakeep
 keep_days=14
 ts=$(date -u +%Y%m%dT%H%M%SZ)
@@ -35,7 +36,7 @@ else
 	tar -czf "$work/assets.tar.gz" --files-from /dev/null
 fi
 
-cp -p "$src/.env" "$work/env"
+cp -p "$env_file" "$work/env"
 cp -p "$edge/stacks/karakeep/compose.yaml" "$work/compose.yaml"
 cp -p "$edge/sites/karakeep.caddyfile" "$work/karakeep.caddyfile"
 

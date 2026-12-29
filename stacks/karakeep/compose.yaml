@@ -6,7 +6,7 @@
 #   docker compose -f /srv/edge/stacks/karakeep/compose.yaml up -d --wait
 #
 # Live host pieces:
-#   secrets: /srv/karakeep/.env (mode 600)
+#   secrets: /etc/edge/karakeep.env (mode 600, debian-owned)
 #   data:    /srv/karakeep/data        (SQLite DB + assets)
 #            /srv/karakeep/meilisearch (search index; rebuildable)
 #            /srv/karakeep/ollama      (local model weights)
@@ -25,7 +25,7 @@ services:
     image: ghcr.io/karakeep-app/karakeep:0.36.0@sha256:b6edd18580d4db13093fcddc6cd1fafc9787524a265c4060352f34c91ca8c9d2
     restart: unless-stopped
     env_file:
-      - /srv/karakeep/.env
+      - /etc/edge/karakeep.env
     environment:
       DATA_DIR: /data
       MEILI_ADDR: http://meilisearch:7700
@@ -71,7 +71,7 @@ services:
     image: getmeili/meilisearch:v1.55.0@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c
     restart: unless-stopped
     env_file:
-      - /srv/karakeep/.env
+      - /etc/edge/karakeep.env
     environment:
       MEILI_NO_ANALYTICS: "true"
     volumes:

@@ -29,10 +29,6 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
 - [ ] **Seafile/Seadoc upgrade:** plan and test the major Seafile/Seadoc upgrade
       (currently `13.0.25`/old Seadoc); complete a tested restore before
       touching production.
-- [ ] **Secrets consolidation:** move app secrets to `/etc/edge/<stack>.env`
-      with `.env.example` templates; remove stale envs such as
-      `/opt/seafile/.env` and `/home/debian/docker/immich/.env` if unused; and
-      document rotation.
 - [ ] **Inventory nohonu/veodee:** record their compose files, environment keys
       and volumes and fill their "Secrets" column in `docs/deployment.md`.
 - [ ] **Throwaway-host test:** validate the whole stack on a throwaway host

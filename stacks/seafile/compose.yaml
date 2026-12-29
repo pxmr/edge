@@ -3,10 +3,10 @@
 #
 # Stateful private stack on its own default network (seafile_default); only the
 # edge proxy joins it. Deployed manually from this repository checkout:
-#   docker compose --env-file /opt/seafile/.env \
+#   docker compose --env-file /etc/edge/seafile.env \
 #     -f /srv/edge/stacks/seafile/compose.yaml up -d --wait
 # Live host pieces:
-#   secrets: /opt/seafile/.env (mode 600, copied from old VPS)
+#   secrets: /etc/edge/seafile.env (mode 600, debian-owned)
 #   data:    /opt/seafile-data, /opt/seadoc-data, /opt/seafile-mysql/db
 name: seafile
 

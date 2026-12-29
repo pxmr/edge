@@ -16,7 +16,7 @@ uses a local Ollama instance for tagging, summaries and semantic search.
 State lives outside the checkout in `/srv/karakeep`:
 
 ```
-/srv/karakeep/.env           secrets and inference settings (mode 600)
+/etc/edge/karakeep.env      secrets and inference settings (mode 600, debian-owned)
 /srv/karakeep/data           db.db (SQLite, WAL) and assets/
 /srv/karakeep/meilisearch    Meilisearch data
 /srv/karakeep/ollama         model weights

@@ -3,10 +3,10 @@
 #
 # Stateful private stack on its own default network (immich_default); only the
 # edge proxy joins it. Deployed manually from this repository checkout:
-#   docker compose --env-file /srv/immich/.env \
+#   docker compose --env-file /etc/edge/immich.env \
 #     -f /srv/edge/stacks/immich/compose.yaml up -d --wait
 # Live host pieces:
-#   secrets: /srv/immich/.env (mode 600, copied from old VPS)
+#   secrets: /etc/edge/immich.env (mode 600, debian-owned)
 #   data:    /srv/immich/library, /srv/immich/postgres, /srv/immich/model-cache
 name: immich
 
@@ -19,7 +19,7 @@ services:
       - /srv/immich/library:/data
       - /etc/localtime:/etc/localtime:ro
     env_file:
-      - /srv/immich/.env
+      - /etc/edge/immich.env
     depends_on:
       redis:
         condition: service_healthy
@@ -44,7 +44,7 @@ services:
     volumes:
       - /srv/immich/model-cache:/cache
     env_file:
-      - /srv/immich/.env
+      - /etc/edge/immich.env
     networks:
       - default
     logging:
