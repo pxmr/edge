@@ -142,6 +142,10 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
       Karakeep, Seafile, Umami, analytics, Doku, Kuma, Beszel, GoAccess logs;
       platform framing/permissions baseline and customer-domain exception
       documented.
+- [x] Secrets consolidation: moved Immich/Karakeep/Seafile env files to
+      `/etc/edge/{immich,karakeep,seafile}.env` (600 debian:debian), versioned
+      templates and `docs/secrets.md`, updated compose/backup path, removed
+      stale `/home/debian/docker/immich/.env` and unused `AUTH_HASH`.
 
 ## Caddy policy verification
 
