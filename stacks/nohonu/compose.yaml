@@ -12,7 +12,7 @@ name: nohonu
 
 services:
   web:
-    image: ${NOHONU_WEB_IMAGE:-ghcr.io/pxmr/nohonu-web:sha-82ca9e2@sha256:978afc7d13aceec240658aaa0ebbbbd502f0f244dad091458a11a398ee8feb8e}
+    image: ${NOHONU_WEB_IMAGE:-ghcr.io/pxmr/nohonu-web:sha-70870b2@sha256:1fd2c0e296b9468d2405f244cfb40b470a850e558b0a44d2895fa8d2eea42de4}
     networks:
       default:
         aliases:
@@ -36,7 +36,7 @@ services:
     restart: unless-stopped
 
   backend:
-    image: ${NOHONU_BACKEND_IMAGE:-ghcr.io/pxmr/nohonu-backend:sha-82ca9e2@sha256:45fa734d2a535a1a352cf032d81dd0bca9b1dbe478a017194d053c79da9973e6}
+    image: ${NOHONU_BACKEND_IMAGE:-ghcr.io/pxmr/nohonu-backend:sha-70870b2@sha256:34e9403581653456148166bb1eb116d3cfc08dcbaf4d3c36253186a06dbc4a6a}
     environment:
       PORT: "8080"
       SITES_DIR: /data/sites
