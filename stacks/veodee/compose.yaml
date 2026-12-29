@@ -11,7 +11,7 @@ name: veodee
 
 services:
   veodee:
-    image: ${VEODEE_IMAGE:-ghcr.io/pxmr/veodee:sha-7279d78@sha256:ae94c0b7a70b4dc235ea611a033d50f9a83a30d55566bd7dd603d6d7f36eb404}
+    image: ${VEODEE_IMAGE:-ghcr.io/pxmr/veodee:sha-4590ebb@sha256:66b56494bbac69e186bf059e476cd1cc7cf6837cecec8bcf0c486a5558e39877}
     cap_drop:
       - ALL
     cap_add:
