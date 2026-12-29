@@ -26,13 +26,10 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
       dead-man's-switch.
 - [ ] **Authelia SMTP notifier:** configure SMTP so identity-verification codes
       are delivered by email instead of `/srv/authelia/data/notification.txt`.
-- [ ] **Seafile/Seadoc upgrade:** plan and test the major Seafile/Seadoc upgrade
-      (currently `13.0.25`/old Seadoc); complete a tested restore before
-      touching production.
 - [ ] **Inventory nohonu/veodee:** record their compose files, environment keys
       and volumes and fill their "Secrets" column in `docs/deployment.md`.
 - [ ] **Throwaway-host test:** validate the whole stack on a throwaway host
-      before touching production (especially before Seafile upgrade/migration).
+      before major platform changes.
 - [ ] **Re-check host hardening:** after rebuilds verify SSH, fail2ban, ufw and
       Authelia against `docs/security.md`; confirm `docs/security.md` no longer
       lists stale reboot/version state.
