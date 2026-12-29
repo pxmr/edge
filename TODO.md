@@ -140,6 +140,9 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
 - [x] Added `platform_headers` baseline (X-Frame-Options DENY, CSP
       `frame-ancestors 'none'`, minimal Permissions-Policy) for platform-owned
       hosts; documented customer-domain/`*.nohonu.com` exceptions.
+- [x] Unrom data-path hardening: streamed/cacheable exports with HEAD/ETag/304,
+      CipherOS reference-URL validation, analytics script SRI + CSP allowlist
+      (`unrom` 0bca1c2, edge `83d6a7f`).
 
 ## Caddy policy verification
 
