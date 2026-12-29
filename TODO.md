@@ -30,9 +30,6 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
       Nohonu, Veodee, Immich, Karakeep, Seafile and admin UIs; the platform
       framing/permissions baseline and unrom CSP are in place and customer
       domains intentionally omit framing denial.
-- [ ] **Nohonu archive/ref hardening:** cap ZIP decompression size/file count,
-      stream GitHub archive downloads before the 50 MB check, and validate
-      `ref`.
 - [ ] **Seafile/Seadoc upgrade:** plan and test the major Seafile/Seadoc upgrade
       (currently `13.0.25`/old Seadoc); complete a tested restore before
       touching production.
@@ -145,6 +142,10 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
       pinned all workflow Actions by SHA, upgraded Hono 4.13.28 and
       @hono/node-server 2.2.0 (`npm audit` 0); images `1340320` pinned via edge
       PR #9.
+- [x] Nohonu archive/ref hardening: capped ZIP extraction (1000 files, 50 MB
+      per file, 100 MB uncompressed total), streamed GitHub archive downloads
+      with early 50 MB cutoff, validated Git refs (`nohonu` 70870b2; edge PR
+      #10).
 
 ## Caddy policy verification
 
