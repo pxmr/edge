@@ -27,9 +27,9 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
 - [ ] **Authelia SMTP notifier:** configure SMTP so identity-verification codes
       are delivered by email instead of `/srv/authelia/data/notification.txt`.
 - [ ] **App-specific CSPs:** add report-only then enforced CSPs where safe for
-      Nohonu, Veodee, Immich, Karakeep, Seafile and admin UIs; the platform
-      framing/permissions baseline and unrom CSP are in place and customer
-      domains intentionally omit framing denial.
+      Nohonu, Immich, Karakeep, Seafile and admin UIs; the platform
+      framing/permissions baseline and unrom/veodee CSPs are in place and
+      customer domains intentionally omit framing denial.
 - [ ] **Seafile/Seadoc upgrade:** plan and test the major Seafile/Seadoc upgrade
       (currently `13.0.25`/old Seadoc); complete a tested restore before
       touching production.
