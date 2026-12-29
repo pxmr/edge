@@ -1,6 +1,7 @@
 # Security baseline
 
-Status: applied on the live host on 2026-11-23. The host files are versioned
+Status: applied on the live host on 2026-11-23; re-checked against SSH, ufw,
+fail2ban, Authelia and host versions on 2026-12-29. The host files are versioned
 here and installed by hand; re-check them after a rebuild.
 
 ## Host
@@ -73,11 +74,12 @@ sudo fail2ban-client set opencode unbanip 192.0.2.123
 
 ### Firewall and updates
 
-- ufw: default deny incoming; 22/80/443 open; 4096 only from the proxy's
-  static edge address `172.20.0.250`.
-- `unattended-upgrades` is enabled. Edge was updated and rebooted on
-  2026-12-17: kernel 6.12.122, Docker 29.10.2, containerd 2.4.3; no reboot is
-  pending.
+- ufw: default deny incoming; only 22/80/443 open. App containers publish no
+  host ports; opencode is reached only on `opencode_default` and the old 4096
+  host-gateway rule is removed.
+- `unattended-upgrades` is enabled. Host state re-checked 2026-12-29: kernel
+  `6.12.122+deb13-amd64`, Docker 29.10.2, Docker Compose 5.8.1, containerd
+  v2.4.3; no reboot is pending and no packages are waiting for upgrade.
 - A reboot drops every site and kills the opencode agent; schedule it, do not
   treat it as a no-op. Confirm with `test -f /var/run/reboot-required`.
 
@@ -101,14 +103,15 @@ sudo fail2ban-client set opencode unbanip 192.0.2.123
   name, so the proxy cannot be made to mint certificates for arbitrary hosts.
 - Access logs drop query strings, and Caddy redacts `Authorization`, `Cookie`
   and `Set-Cookie` by default.
-- Public apps each live on their own compose default network; the proxy is the
-  only container attached to all of them (`unrom_default`, `nohonu_default`,
-  `namecada_default`, `veodee_default`, `umami_default`, `hardvoxel_default`,
-  `analytics_default`, `karakeep_default`, `opencode_default`), so a
+- Each app stack lives behind its own compose default network (`unrom_default`,
+  `nohonu_default`, `namecada_default`, `veodee_default`, `umami_default`,
+  `hardvoxel_default`, `analytics_default`, `authelia_default`, `kuma_default`,
+  `karakeep_default`, `doku_default`, `beszel_default`, `seafile_default`,
+  `immich_default`, `opencode_default`); the proxy is the only container
+  attached to all of them, plus the legacy `docker_web` attachment, so a
   compromised app cannot reach its neighbours. The shared `edge` network
-  carries only Caddy; app containers never join it. Private stacks stay on
-  `docker_web`, joined only by the proxy. `bin/monitor.sh` alerts if any
-  non-Caddy container appears on `edge`.
+  carries only Caddy; app containers never join it. `bin/monitor.sh` alerts if
+  any non-Caddy container appears on `edge`.
 
 ## Accepted by design
 
@@ -149,19 +152,21 @@ if an app gains a compatible MFA flow or exposure changes.
 
 `freshdock` was removed on 2026-11-23. The containers were deleted and each
 stack's versioned `compose.override.yaml` disables its profile. Updates for the
-stateless stacks (`unrom`, `namecada`, `veodee`) now come from
-`systemd/edge-apps.timer` → `bin/app-deploy.sh`: a normal host script using the
-docker CLI, with no container holding the Docker socket. It pulls the repo and
-images, recreates health-gated, and alerts. A failed apply retags the previous
-images, rolls the compose commit back, and freezes the stack until
-`~/.cache/edge-apps/frozen-<stack>` is removed. `nohonu` and `umami` stay manual
+stateless stacks (`unrom`, `namecada`, `veodee`, `analytics`, `hardvoxel`) come
+from `systemd/edge-apps.timer` → `bin/app-deploy.sh`: a normal host script
+using the docker CLI, with no container holding the Docker socket. It pulls the
+pinned images from the edge-owned manifests, recreates health-gated, and
+alerts. A failed apply retags the previous images, rolls the compose commit
+back, and freezes the stack until `~/.cache/edge-apps/frozen-<stack>` is
+removed. `nohonu`, `umami` and the other stateful/manual stacks stay manual
 because upgrades can migrate data.
 
-Stateless production images (`unrom`, `namecada`, `veodee`, `analytics`) are
-pinned by immutable commit tag and digest. `.github/workflows/pin-apps.yml`
-polls the upstream repositories and opens validated digest-bump PRs after
-publishing; `edge-apps.timer` applies only reviewed merges and remains
-health-gated. `nohonu` and `umami` remain manual stateful stacks.
+Stateless production images (`unrom`, `namecada`, `veodee`, `analytics`,
+`hardvoxel`) are pinned by immutable commit tag and digest.
+`.github/workflows/pin-apps.yml` polls the upstream repositories, validates
+changed pins, and opens digest-bump PRs after publishing; `edge-apps.timer`
+applies only reviewed merges and remains health-gated. `nohonu`, `umami` and
+the other manual stacks remain deliberate manual updates.
 
 ## Known risks, ranked
 
@@ -175,7 +180,6 @@ health-gated. `nohonu` and `umami` remain manual stateful stacks.
    inline script execution. Tighten further with report-only testing if an app
    can drop those allowances. Customer custom domains and `*.nohonu.com`
    intentionally omit framing denial.
-2. **Reboot pending** for kernel 6.12.118 (see above).
 
 ## Verify
 

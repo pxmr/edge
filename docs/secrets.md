@@ -16,6 +16,12 @@ values; stack `.env.example` files are templates only.
 | `/etc/edge/karakeep.env` | Karakeep stack + backup | Auth/Meilisearch secrets and Ollama/model settings. Changing `MEILI_MASTER_KEY` requires recreating both web and meilisearch with the same value; changing `NEXTAUTH_SECRET` invalidates sessions. The backup archive includes this file. See `stacks/karakeep/.env.example`. |
 | `/etc/edge/seafile.env` | Seafile/Seadoc stack | DB/Redis/JWT/init-admin and feature settings. `INIT_SEAFILE_*` variables only bootstrap a fresh database; change the admin password in the UI. Rotating `JWT_PRIVATE_KEY` invalidates sessions; DB/Redis password changes must be applied to MariaDB/Redis too. Recreate the stack after edits. See `stacks/seafile/.env.example`. |
 
+`nohonu` and `veodee` have no `/etc/edge/*.env` files and no host secrets.
+`nohonu` uses inline compose config (`PORT`, `SITES_DIR`, `DATABASE_URL`,
+`SUBDOMAIN_BASE`, optional `COMMIT_SHA`) and persists state in the
+`nohonu_nohonu_data` volume. `veodee` is a static PWA with no environment keys
+or persistent server volumes.
+
 ## Operational notes
 
 - Validate a stack before recreating it:

@@ -1,182 +1,123 @@
 # Deployment source of truth
 
-Status: **target design, not current deployment.**
+Status: **current deployment on `metal`.** Runtime paths keep the `edge` name
+(`/srv/edge`, `/etc/edge`, `edge-*` systemd units, Docker project/network names
+such as `edge_*`); the repository is `pxmr/infra` and the local checkout is
+`/home/p/git/infra`.
 
-This repository currently owns the shared Caddy proxy and its access/report
-tooling. The application stacks are still deployed from separate directories on
-the host. The goal is for `edge` to own the deployment manifests for the whole
-host so a new server can be brought up from this repository plus secrets.
+This repository owns the deployment layer for the whole host, not just Caddy.
+Application source code stays in the application repositories; `infra` owns:
 
-Application source code stays in the application repositories. `edge` owns only
-the deployment layer:
-
-- public hostnames and Caddy configuration
-- TLS and the shared `edge` network
-- image tags/digests
+- public hostnames, Caddy configuration and TLS policy
+- shared and per-app networks
+- pinned image tags/digests
 - service definitions, ports, volumes and restart policy
-- deployment, rollback, backup and retention jobs
+- deployment, rollback, health, cleanup and maintenance jobs
 - monitoring and alerting
-- secret templates (never real secret values)
+- secret templates and host secret placement (never real values)
 
 ## Current inventory
 
-| Stack     | Current location      | Services                       | Persistent data                                                                 | Secrets                                      |
-| --------- | --------------------- | ------------------------------ | ------------------------------------------------------------------------------- | -------------------------------------------- |
-| Caddy     | `/srv/edge`           | `caddy`, `goaccess`            | `edge_caddy-data`, `edge_caddy-config`, `edge_access-logs`, `edge_stats-report` | `/etc/edge/edge.env` |
-| Authelia  | `/srv/edge/stacks/authelia` (compose + config versioned in `stacks/authelia/`) | `authelia`, `redis` | `/srv/authelia/data`, `/srv/authelia/users_database.yml` | `/etc/edge/authelia.env` |
-| Umami     | `/srv/edge/stacks/umami` (compose versioned in `stacks/umami/`) | `umami`, `db` | `umami_db-data` | `/etc/edge/umami.env` |
-| unrom     | `/srv/edge/stacks/unrom` (compose versioned in `stacks/unrom/`) | `unrom-api`, `unrom-web` | none | none |
-| nohonu    | `/srv/edge/stacks/nohonu` (compose versioned in `stacks/nohonu/`) | `nohonu-backend`, `nohonu-web` | `nohonu_nohonu_data` | not yet inventoried |
-| veodee    | `/srv/edge/stacks/veodee` (compose versioned in `stacks/veodee/`) | `veodee` | none | not yet inventoried |
-| namecada  | `/srv/edge/stacks/namecada` (compose versioned in `stacks/namecada/`) | `namecada` | none | none |
-| hardvoxel | `/srv/edge/stacks/hardvoxel` (compose versioned in `stacks/hardvoxel/`) | `hardvoxel-web` | none | none |
-| doku      | `/srv/edge/stacks/doku` (compose versioned in `stacks/doku/`) | `doku` | none (scan cache in tmpfs) | none |
-| beszel    | `/srv/edge/stacks/beszel` (compose versioned in `stacks/beszel/`) | `beszel`, `beszel-agent` | `beszel_data`, `beszel_agent_data`, `beszel_socket` | `/etc/edge/beszel-agent.env` (`KEY` for the agent, deploy-user owned) |
-| uptime-kuma | `/srv/edge/stacks/kuma` (compose versioned in `stacks/kuma/`) | `uptime-kuma` | `kuma_data` | none |
-| seafile   | `/srv/edge/stacks/seafile` (compose versioned in `stacks/seafile/`) | `seafile`, `seadoc`, `db` (`seafile-mysql`), `redis` (`seafile-redis`) | `/opt/seafile-data`, `/opt/seadoc-data`, `/opt/seafile-mysql/db` | `/etc/edge/seafile.env` |
-| immich    | `/srv/edge/stacks/immich` (compose versioned in `stacks/immich/`) | `immich-server`, `immich-machine-learning`, `redis`, `database` (`immich_postgres`) | `/srv/immich/library`, `/srv/immich/postgres`, `/srv/immich/model-cache` | `/etc/edge/immich.env` |
-| analytics | `/srv/edge/stacks/analytics` (compose + refresh scripts versioned) | `analytics-app` UI/API | `/var/lib/analytics/view/analytics.db` | GHCR pull credentials if the package is private |
-| opencode  | `/srv/edge/stacks/opencode` (compose + Dockerfile) | `opencode` (hardened container) | `/home/opencode` bind mount (repos, toolchains, sessions, provider auth) | `/etc/edge/opencode.env` |
-| karakeep  | `/srv/edge/stacks/karakeep` (compose versioned in `stacks/karakeep/`) | `web`, `chrome`, `meilisearch`, `ollama` | `/srv/karakeep/data`, `/srv/karakeep/meilisearch`, `/srv/karakeep/ollama`; local backups in `/var/backups/karakeep` | `/etc/edge/karakeep.env` |
+| Stack      | Location on host                          | Services                                            | Persistent data                                                                 | Secrets / config |
+| ---------- | ----------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------- |
+| Caddy      | `/srv/edge`                               | `caddy`, `goaccess` (`stats` profile)               | `edge_caddy-data`, `edge_caddy-config`, `edge_access-logs`, `edge_stats-report` | `/etc/edge/edge.env` |
+| Authelia   | `/srv/edge/stacks/authelia`               | `authelia`, `redis`                                 | `/srv/authelia/data`, `/srv/authelia/users_database.yml`                        | `/etc/edge/authelia.env` |
+| Umami      | `/srv/edge/stacks/umami`                  | `umami`, `db`                                       | `umami_db-data`                                                                 | `/etc/edge/umami.env` |
+| unrom      | `/srv/edge/stacks/unrom`                  | `unrom-api`, `unrom-web`                            | none                                                                            | none |
+| nohonu     | `/srv/edge/stacks/nohonu`                 | `nohonu-backend`, `nohonu-web`                      | `nohonu_nohonu_data` (`/data`: SQLite DB + sites)                               | none (inline config: `PORT`, `SITES_DIR`, `DATABASE_URL`, `SUBDOMAIN_BASE`, optional `COMMIT_SHA`) |
+| veodee     | `/srv/edge/stacks/veodee`                 | `veodee`                                            | none                                                                            | none (static PWA; no env keys) |
+| namecada   | `/srv/edge/stacks/namecada`               | `namecada`                                          | none                                                                            | none |
+| hardvoxel  | `/srv/edge/stacks/hardvoxel`              | `hardvoxel-web`                                     | none                                                                            | none |
+| doku       | `/srv/edge/stacks/doku`                   | `doku`                                              | none (scan cache in tmpfs)                                                      | none |
+| beszel     | `/srv/edge/stacks/beszel`                 | `beszel`, `beszel-agent`                            | `beszel_data`, `beszel_agent_data`, `beszel_socket`                             | `/etc/edge/beszel-agent.env` (`KEY` for the agent) |
+| uptime-kuma | `/srv/edge/stacks/kuma`                  | `uptime-kuma`                                       | `kuma_data`                                                                     | none |
+| seafile    | `/srv/edge/stacks/seafile`                | `seafile`, `seadoc`, `db` (`seafile-mysql`), `redis` | `/opt/seafile-data`, `/opt/seadoc-data`, `/opt/seafile-mysql/db`                | `/etc/edge/seafile.env` |
+| immich     | `/srv/edge/stacks/immich`                 | `immich-server`, `immich-machine-learning`, `redis`, `database` (`immich_postgres`) | `/srv/immich/library`, `/srv/immich/postgres`, `/srv/immich/model-cache` | `/etc/edge/immich.env` |
+| analytics  | `/srv/edge/stacks/analytics`              | `analytics-app` UI/API                              | `/var/lib/analytics/view/analytics.db`                                           | none (public GHCR image) |
+| opencode   | `/srv/edge/stacks/opencode`               | `opencode` (hardened container)                     | `/home/opencode` bind mount (repos, toolchains, sessions, provider auth)        | `/etc/edge/opencode.env` |
+| karakeep   | `/srv/edge/stacks/karakeep`               | `web`, `chrome`, `meilisearch`, `ollama`            | `/srv/karakeep/data`, `/srv/karakeep/meilisearch`, `/srv/karakeep/ollama`; local backups in `/var/backups/karakeep` | `/etc/edge/karakeep.env` |
 
-`hardvoxel` publishes `ghcr.io/pxmr/hardvoxel-web` from CI and is deployed
-from its edge-owned manifest like the other stateless stacks. Secrets inventory
-and rotation notes live in [`docs/secrets.md`](secrets.md).
-
-Umami's retention and backup units live in `stacks/umami/systemd/` and are
+Every app stack's compose manifest is versioned under `stacks/<app>/compose.yaml`
+and live at `/srv/edge/stacks/<app>/compose.yaml`. Per-stack notes, environment
+keys and volumes are in `stacks/<app>/README.md`; secret locations and rotation
+notes are in [`docs/secrets.md`](secrets.md). Umami's maintenance units are
 installed from the repository with `sudo stacks/umami/install-maintenance.sh`.
 
 The host-side `compose.override.yaml` files for `unrom`, `namecada`, `veodee`,
-`nohonu` and `hardvoxel` are versioned in their app repositories, alongside
-each compose file. Unrom, namecada, veodee, nohonu, authelia and umami have
-cut over to the edge-owned manifests at `stacks/<app>/compose.yaml`; their old
-`/srv/<app>` stack manifests/compose files were removed (authelia keeps its
-user DB and data under `/srv/authelia`). `hardvoxel` also runs from its
-edge-owned manifest at `stacks/hardvoxel/compose.yaml`; all app stacks are now
-cut over.
+`nohonu` and `hardvoxel` live in their app repositories alongside each app
+compose file. The edge-owned manifests inline the hardening and network
+overrides; the old `/srv/<app>` stack directories were removed during the
+cutover (Authelia keeps user DB and data under `/srv/authelia`).
 
-### App updates
+## Networks and isolation
+
+Each app runs on its own Compose default network (`<app>_default`); only Caddy
+is attached to all of them. Caddy keeps static address `172.20.0.250` on the
+shared `edge` network, and the shared network carries only Caddy's static
+address. The private-stack attachment uses `docker_web`, also joined only by
+Caddy. Only Caddy publishes ports `80` and `443`; app stacks publish no host
+ports. `opencode` runs on `opencode_default` and is reached only as
+`opencode:4096` — see [`opencode.md`](opencode.md).
+
+## App updates
 
 `freshdock` was removed on 2026-11-23: the containers were deleted and each
-stack's versioned `compose.override.yaml` disables its profile, so a
-`--profile deploy` cannot bring it back. Four per-stack instances had been
-racing host-wide, and an interrupted recreate left `nohonu-backend` created but
-never started for six days.
+stack's versioned compose override disables its profile. Updates now follow two
+paths:
 
-Updates now come from `systemd/edge-apps.timer`, which runs
-`bin/app-deploy.sh` every five minutes for the stateless stacks (`unrom`,
-`namecada`, `veodee`, `analytics`, and `hardvoxel` from edge-owned manifests).
-It pulls the repo and images, recreates
-health-gated, and alerts. A failed apply retags the previous images, rolls the
-compose commit back, and freezes the stack until
-`~/.cache/edge-apps/frozen-<stack>` is removed, so a bad `:latest` does not
-retry every five minutes. It is a normal host script using the docker CLI; no
-container holds the Docker socket. The `analytics` manifest lives in this
-repository and is pulled by `edge-deploy.timer`, so its stack entry skips the
-per-stack git pull while still using the same pull, health gate, rollback and
-freeze path. `nohonu` and `umami` stay manual because their upgrades can
-migrate data.
+- **Stateless stacks** (`unrom`, `namecada`, `veodee`, `analytics`,
+  `hardvoxel`): `systemd/edge-apps.timer` runs `bin/app-deploy.sh` every five
+  minutes. It pulls the pinned images, recreates each stack health-gated, and
+  alerts on failure. A failed apply retags the previous images, rolls the
+  compose commit back, and freezes the stack until
+  `~/.cache/edge-apps/frozen-<stack>` is removed. The manifests are edge-owned,
+  so there is no per-stack git pull; `edge-deploy.timer` syncs them into
+  `/srv/edge`.
+- **Manual/stateful stacks**: `authelia`, `nohonu`, `umami`, `immich`,
+  `karakeep`, `seafile`, `opencode`, `doku`, `beszel` and `kuma` are applied
+  manually because upgrades may migrate data or need coordinated steps.
 
-Each application runs on its own per-app network, and only Caddy joins every
-one of them; the shared `edge` network carries only Caddy's static address.
-Only Caddy publishes ports `80` and `443`; the `127.0.0.1:3000`/`:3001` binds on
-unrom are debugging fallbacks, not required by the proxy. `opencode` runs in a
-hardened container on `opencode_default` and Caddy proxies to `opencode:4096`
-— see [`opencode.md`](opencode.md).
+`edge-deploy.timer` runs `bin/deploy.sh` every five minutes, making a merge the
+deploy for Caddy and host configuration. It pulls `/srv/edge`, validates, and
+reloads or recreates Caddy only when its configuration changes. Image pins are
+proposed by scheduled workflows, reviewed and merged:
 
-Umami's compose file (with pinned image digests), bootstrap scripts and
-retention job are versioned under `stacks/umami/` and run live from
-`/srv/edge/stacks/umami` with `/etc/edge/umami.env`. Digest bumps are manual;
-applying one is a manual compose recreate because upgrades may migrate the
-database.
+- `pin-edge-images.yml` checks Caddy and GoAccess weekly.
+- `pin-apps.yml` checks the app stack matrix every 30 minutes, validates a
+  changed pin with `bin/validate.sh`, and opens a digest-pin PR.
 
-## Target layout
+## Repository layout
 
 ```text
-edge/
-  compose.yaml
-  stacks/
-    caddy/compose.yaml
-    umami/compose.yaml
-    unrom/compose.yaml
-    nohonu/compose.yaml
-    veodee/compose.yaml
-    namecada/compose.yaml
-  docs/deployment.md
-  docs/security.md
-  host/sshd/
-  host/fail2ban/
-  bin/bootstrap.sh
-  bin/deploy.sh
-  bin/app-deploy.sh
-  bin/alert.sh
-  bin/health.sh
-  bin/monitor.sh
-  bin/backup.sh
-  monitor.env.example
-  systemd/edge-monitor.service
-  systemd/edge-monitor.timer
-  systemd/edge-deploy.service
-  systemd/edge-deploy.timer
-  systemd/edge-apps.service
-  systemd/edge-apps.timer
-  systemd/edge-alert@.service
-  .env.example
+Caddyfile                     global options + imports
+caddy-policy.json             declarative routing/auth/upstream/redirect/log/TLS policy
+Dockerfile                    caddy:2 pinned by digest, built with OVH DNS plugin
+compose.yaml                  Caddy service (project name edge) + optional goaccess
+sites/<app>.caddyfile         generated site blocks (do not edit directly)
+snippets/*.caddyfile          shared snippets imported into sites
+stacks/<app>/                 versioned compose, README and stack-specific maintenance
+host/                         sshd, fail2ban, apt, journald and Docker host files
+systemd/                      edge-deploy, edge-apps, edge-monitor, edge-alert, edge-cleanup
+bin/                          deploy, validate, render, policy/model checks, health, cleanup
+docs/                         deployment, security, secrets, opencode, architecture model
+.github/workflows/            validate + scheduled image-pin PR workflows
 ```
 
-Root compose:
+`bin/validate.sh` checks the rendered Caddy policy, architecture model, Caddy
+config, compiled policy, root compose and every stack compose file. `README.md`
+documents host prerequisites, the deploy/rollback flow, monitoring, traffic
+logs, cleanup and how to add an app or host.
 
-```yaml
-name: edge
-include:
-  - stacks/caddy/compose.yaml
-  - stacks/umami/compose.yaml
-  - stacks/unrom/compose.yaml
-  - stacks/nohonu/compose.yaml
-  - stacks/veodee/compose.yaml
-```
+## Host setup and changes
 
-`bootstrap.sh` should:
+- Provision the host using the files under `host/` and the secret templates
+  described in [`secrets.md`](secrets.md). Host hardening expectations are in
+  [`security.md`](security.md).
+- Create the shared `edge` network with subnet `172.20.0.0/16` before first
+  start so the proxy's fixed address stays valid.
+- Deploy Caddy with `bin/deploy.sh`; install the systemd units from `systemd/`
+  as documented in `README.md`.
+- Stateful stack changes are applied manually after a backup; stateless stack
+  image updates flow through the reviewed pin PRs and `edge-apps.timer`.
 
-1. check Docker/Compose
-2. create the external `edge` network
-3. create `/etc/edge` and install `.env.example` files
-4. install the Umami retention timer
-5. validate the compose files
-
-`deploy.sh` should:
-
-1. refuse to run on a dirty work tree
-2. `git pull --ff-only`
-3. validate (`bin/validate.sh`, which runs `docker compose config`)
-4. pull or build changed images
-5. `docker compose up -d --wait`
-6. run the existing smoke test (report only)
-7. run `bin/health.sh` (report only, never a rollback gate)
-8. roll back to the previous commit on validation or apply failure
-
-The smoke and health results are warnings because they describe the apps: a
-rollback cannot fix an upstream outage, and a config that fails to load never
-replaces the running one. `systemd/edge-monitor.timer` runs the same checks on
-a schedule so a broken app is noticed without a deploy. `systemd/edge-deploy.timer`
-runs the deploy script itself every five minutes, making a merge the deploy;
-`pin-edge-images.yml` supplies the Caddy/GoAccess digest bumps and
-`pin-apps.yml` opens validated digest-bump PRs for the app stacks.
-`systemd/edge-apps.timer` runs
-`bin/app-deploy.sh` for the stateless app stacks (pull, recreate health-gated,
-roll back a failed compose change, alert); stateful stacks stay manual.
-
-## Deferred, higher-friction work
-
-Tracked in [`TODO.md`](../TODO.md). Do these only with a backup and a tested
-restore path.
-
-## Cutover risks
-
-- A changed Compose project name changes anonymous/default volume names.
-- App secrets are not all known yet.
-- Some app stacks use their own default networks as well as `edge`; removing
-  those networks can break inter-service DNS.
-- Caddy service names and aliases are part of the proxy contract.
-- Image tags such as `latest` are not reproducible; moving to digests changes
-  the update workflow.
+Deferred or higher-friction work is tracked in [`TODO.md`](../TODO.md).

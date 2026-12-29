@@ -26,19 +26,10 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
       dead-man's-switch.
 - [ ] **Authelia SMTP notifier:** configure SMTP so identity-verification codes
       are delivered by email instead of `/srv/authelia/data/notification.txt`.
-- [ ] **Inventory nohonu/veodee:** record their compose files, environment keys
-      and volumes and fill their "Secrets" column in `docs/deployment.md`.
 - [ ] **Throwaway-host test:** validate the whole stack on a throwaway host
       before major platform changes.
-- [ ] **Re-check host hardening:** after rebuilds verify SSH, fail2ban, ufw and
-      Authelia against `docs/security.md`; confirm `docs/security.md` no longer
-      lists stale reboot/version state.
-- [ ] **Refresh docs:** update `docs/deployment.md` and `README.md` for current
-      layouts, network names, Authelia and host overrides; keep
-      `/home/p/Documents/Chat/vps-current-issues.md` updated or remove it once
-      superseded.
 
-## Done (as of 2026-12-25)
+## Done (as of 2026-12-29)
 
 - [x] Version host-side compose overrides for unrom, namecada, veodee, nohonu
       and hardvoxel in their app repositories.
@@ -143,6 +134,16 @@ them all. OpenCode runs in a hardened container as unprivileged uid/gid 1001
 - [x] Version Umami maintenance: versioned `backup.sh` + backup/retention
       systemd units and added `stacks/umami/install-maintenance.sh`; installed
       and verified backup + retention runs.
+- [x] Consolidate app image pin workflows into `.github/workflows/pin-apps.yml`
+      (matrix + pre-PR validation); merged pending namecada/veodee pins and
+      deployed them healthily.
+- [x] Inventory nohonu/veodee compose config, env keys, volumes and secrets in
+      stack READMEs, `docs/deployment.md` and `docs/secrets.md`.
+- [x] Refresh `README.md` and `docs/deployment.md` for the current host layout,
+      per-app networks, stateful/manual stacks and image-pin flow.
+- [x] Re-check host hardening 2026-12-29: SSH, ufw, fail2ban (5 jails),
+      Authelia (healthy, default deny), host versions and no pending reboot;
+      updated `docs/security.md` and removed stale reboot/version state.
 - Seafile/Seadoc major upgrade dropped from scope by decision (not doing).
 
 ## Caddy policy verification

@@ -1,4 +1,4 @@
-# edge — shared reverse proxy
+# edge — host deployment and reverse proxy
 
 Caddy is the single entry point for this host. It owns `:80`/`:443`, terminates
 TLS automatically (Let's Encrypt), and routes by hostname.
@@ -24,15 +24,15 @@ each other; only this proxy knows them all.
 
 ## Deployment source of truth
 
-This repository is the intended source of truth for the whole host deployment,
-not just Caddy. That is not true yet: the application stacks are still deployed
-from `/srv/<app>` separately.
+This repository (`pxmr/infra`) is the source of truth for the whole `metal`
+host deployment, not just Caddy. Runtime paths and unit names retain the `edge`
+name (`/srv/edge`, `/etc/edge`, `edge-*` systemd units, Docker project `edge`).
 
-The target layout, current inventory, migration checklist and known risks are
-in [`docs/deployment.md`](docs/deployment.md). Umami's compose file, retention
-job and pinned image digests are versioned under
-[`stacks/umami/`](stacks/umami/); the live host still runs from `/srv/umami`
-and hand-installed copies of the systemd units.
+Current inventory, stack locations, networks, update flow and host overrides
+are in [`docs/deployment.md`](docs/deployment.md). Every app stack's compose
+must live under [`stacks/<app>/`](stacks/); stateless stacks deploy through
+`edge-apps.timer`, while stateful/manual stacks are applied deliberately.
+Secrets and rotation notes live in [`docs/secrets.md`](docs/secrets.md).
 
 ## Current routes
 
@@ -75,8 +75,8 @@ Dockerfile             caddy:2 pinned by digest, built with the OVH DNS plugin
 compose.yaml           the Caddy service (project name: edge)
 sites/<app>.caddyfile  generated site blocks (do not edit directly)
 snippets/*.caddyfile   shared snippets, imported into every site
-stacks/umami/          versioned Umami compose + retention job (applied manually)
-docs/deployment.md     target host deployment model and migration checklist
+stacks/<app>/          versioned app compose manifests, READMEs and maintenance jobs
+docs/deployment.md     current host inventory, stack layouts and update flow
 docs/opencode.md       the opencode host process and its route
 docs/security.md       host baseline, fail2ban jail and known risks
 docs/secrets.md        host secret locations and rotation notes
@@ -175,14 +175,16 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now edge-deploy.timer edge-apps.timer
 ```
 
-Stateless app stacks (unrom, namecada, veodee) are separate:
-`edge-apps.timer` runs `bin/app-deploy.sh` every five minutes, pulls their
-repos and images, recreates health-gated, and alerts. If an apply fails it
-retags the previous images, rolls the compose commit back, and freezes the
-stack; a frozen stack is skipped until you fix it and remove
-`~/.cache/edge-apps/frozen-<stack>`. `nohonu` and `umami` stay manual because
-their upgrades can migrate data. Add a stack to that script when it should
-follow the same loop.
+Stateless app stacks (`unrom`, `namecada`, `veodee`, `analytics`,
+`hardvoxel`) are separate: `edge-apps.timer` runs `bin/app-deploy.sh` every
+five minutes, pulling the edge-owned manifests' pinned images, recreating
+health-gated, and alerting. If an apply fails it retags the previous images,
+rolls the compose commit back, and freezes the stack; a frozen stack is skipped
+until you fix it and remove `~/.cache/edge-apps/frozen-<stack>`. The remaining
+stacks (`authelia`, `nohonu`, `umami`, `immich`, `karakeep`, `seafile`,
+`opencode`, `doku`, `beszel`, `kuma`) stay manual because they are stateful or
+need coordinated updates. Add a stack to that script when it should follow the
+same loop.
 
 A failed edge deploy (validation or apply) triggers `edge-alert@.service`,
 which posts to the same webhook; it does not wait for the monitor to notice.
@@ -317,10 +319,11 @@ is imported per site as `import logging <name>`. Each site gets its own
 `/var/log/caddy/<name>.log`: JSON, one line per request, nothing sampled or
 filtered (query strings excepted — they are dropped so tokens never hit disk).
 
-- **Coverage.** Platform hostnames only: `unrom`, `nohonu`, `veodee`, `namecada`.
-  The `*.nohonu.com` block and the `https://` catch-all serve other
-  people's sites, and `stats.unrom.com` would duplicate Umami's own data, so they
-  are excluded.
+- **Coverage.** Nine platform hosts are logged: `unrom`, `nohonu`, `veodee`,
+  `namecada`, `hardvoxel`, `immich`, `seafile`, `karakeep` and `opencode`.
+  The `*.nohonu.com` block and the `https://` catch-all serve other people's
+  sites, and `stats.unrom.com` would duplicate Umami's own data, so they are
+  excluded.
 - **Retention.** Up to 30 days by age (`roll_keep_for 720h`), bounded per site
   by `roll_size 20MiB` and `roll_keep 30`: at most about 620MiB per site and
   ~5.6GiB across the nine logged hosts. Quiet sites keep 30 daily files; busy
@@ -368,9 +371,8 @@ writes `index.html` to the `stats-report` volume, which Caddy serves at
   mint certificates for arbitrary domains.
 
 Host-level hardening (SSH, fail2ban, pending updates) and the current risk
-register live in [`docs/security.md`](docs/security.md). It also records that
-opencode's full host access is deliberate, so the endpoint is treated as a root
-console rather than a normal web app.
+register live in [`docs/security.md`](docs/security.md). It also records
+opencode's hardened container isolation and the accepted app-auth exceptions.
 
 ## Conventions
 
